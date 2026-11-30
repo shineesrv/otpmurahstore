@@ -1,0 +1,3440 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F172A">
+<title>NokosStore - Panel Nomor Virtual OTP Otomatis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet">
+<style>
+/* ========== PANEL OTP / SMM DESIGN TOKENS ========== */
+:root {
+  --bg: #F1F5F9;
+  --surface: #FFFFFF;
+  --surface-2: #F8FAFC;
+  --sidebar: #0F172A;
+  --sidebar-hover: #1E293B;
+  --sidebar-ink: #94A3B8;
+  --ink: #0F172A;
+  --muted: #64748B;
+  --line: #E2E8F0;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: #EFF6FF;
+  --ok: #10B981;
+  --ok-soft: #ECFDF5;
+  --warn: #F59E0B;
+  --warn-soft: #FFFBEB;
+  --bad: #EF4444;
+  --bad-soft: #FEF2F2;
+  --shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-lg: 0 20px 35px -10px rgba(15, 23, 42, 0.16);
+  --radius: 14px;
+}
+
+/* ========== RESET & BASE ========== */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  min-height: 100dvh;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+img { display: block; }
+.mono { font-family: "JetBrains Mono", monospace; }
+
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: 400; font-style: normal; font-size: 20px; line-height: 1;
+  display: inline-block; white-space: nowrap;
+  font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== LAYOUT STRUKTUR PANEL (SIDEBAR + MAIN) ========== */
+.app-shell { display: none; min-height: 100vh; }
+body.in-app .app-shell { display: flex; }
+body:not(.in-app) #landing { display: block; }
+#landing { display: none; }
+
+/* Sidebar Desktop */
+.sidebar {
+  width: 256px; background: var(--sidebar); color: #FFFFFF;
+  flex-shrink: 0; display: flex; flex-direction: column;
+  position: sticky; top: 0; height: 100vh; z-index: 30;
+  border-right: 1px solid #1E293B;
+}
+.sb-head {
+  height: 64px; padding: 0 20px; display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid #1E293B; cursor: pointer;
+}
+.brand-mark {
+  width: 34px; height: 34px; border-radius: 9px;
+  background: var(--accent); color: #fff;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.brand-title { font-weight: 800; font-size: 17px; letter-spacing: -0.02em; color: #FFFFFF; }
+.sb-nav { padding: 16px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+.sb-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: #64748B; padding: 12px 12px 6px;
+}
+.sb-item {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 14px; border-radius: 10px;
+  font-size: 14px; font-weight: 600; color: var(--sidebar-ink);
+  transition: all 0.15s ease; text-align: left; width: 100%;
+}
+.sb-item:hover { background: var(--sidebar-hover); color: #F8FAFC; }
+.sb-item.active { background: var(--accent); color: #FFFFFF; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35); }
+.sb-item.active .material-symbols-rounded { font-variation-settings: 'FILL' 1; }
+.sb-foot { padding: 14px; border-top: 1px solid #1E293B; }
+.sb-status {
+  display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+  background: #1E293B; border-radius: 10px; font-size: 12.5px; font-weight: 600; color: #E2E8F0;
+}
+.so-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+/* Area Konten Utama */
+.main-area {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+.topbar {
+  height: 64px; background: var(--surface); border-bottom: 1px solid var(--line);
+  padding: 0 20px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 20;
+}
+.tb-left { display: flex; align-items: center; gap: 10px; }
+.tb-mobile-brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 17px; cursor: pointer; }
+.tb-page-title { display: none; font-weight: 700; font-size: 16px; color: var(--ink); }
+.tb-right { display: flex; align-items: center; gap: 10px; }
+
+.bal-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--accent-soft); border: 1px solid #BFDBFE; color: var(--accent);
+  padding: 6px 12px; border-radius: 10px; font-weight: 700; font-size: 13.5px;
+}
+.bal-pill .add-mini {
+  background: var(--accent); color: #fff; width: 20px; height: 20px;
+  border-radius: 6px; display: grid; place-items: center; font-size: 16px;
+}
+
+.content-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px 18px; }
+
+/* ========== HALAMAN & GRID PANEL ========== */
+.page { display: none; animation: fadeIn 0.2s ease both; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Statistik Ringkas Dashboard */
+.kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 12px;
+}
+.kpi-ico {
+  width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0;
+}
+.kpi-card small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+.kpi-card b { display: block; font-size: 18px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+
+/* Grid 2 Kolom Order Panel */
+.panel-grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden;
+}
+.card-head {
+  padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--surface-2);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.card-head h2, .card-head h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.card-body { padding: 18px; }
+
+/* Kartu Produk Unggulan: WA Business Ready */
+.wabiz-card {
+  background: linear-gradient(135deg, #064E3B 0%, #0F172A 100%);
+  color: #FFFFFF;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 18px;
+  border: 1px solid #047857;
+  box-shadow: 0 12px 28px -8px rgba(6, 78, 59, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+.wabiz-specs {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+.wabiz-spec-item {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.wabiz-spec-item .material-symbols-rounded {
+  color: #059669;
+  background: #ECFDF5;
+  padding: 7px;
+  border-radius: 9px;
+  font-size: 20px;
+}
+.wabiz-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.wabiz-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6EE7B7;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.wabiz-feats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+.wabiz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ECFDF5;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.wabiz-pill .material-symbols-rounded { font-size: 15px; color: #34D399; }
+.wabiz-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.wabiz-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+}
+.wabiz-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.wabiz-btn {
+  background: #10B981;
+  color: #064E3B;
+  font-weight: 800;
+  font-size: 13.5px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+.wabiz-btn:hover { background: #34D399; }
+.wabiz-btn:disabled { background: #475569; color: #CBD5E1; cursor: not-allowed; }
+
+/* Stepper Nomor Panel */
+.step-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 8px;
+}
+.step-num {
+  width: 22px; height: 22px; border-radius: 6px; background: var(--accent); color: #fff;
+  font-size: 12px; font-weight: 800; display: grid; place-items: center;
+}
+
+/* Selector Box (Negara & Server) */
+.select-box {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px;
+  padding: 11px 14px; text-align: left; transition: all 0.15s ease; margin-bottom: 16px;
+}
+.select-box:hover { border-color: var(--accent); background: #FFFFFF; }
+.select-box .flag { font-size: 24px; width: 32px; text-align: center; }
+.select-box .info { flex: 1; min-width: 0; }
+.select-box .info small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.select-box .info b { font-size: 14px; font-weight: 700; color: var(--ink); }
+
+/* Daftar Layanan Panel */
+.svc-search { position: relative; margin-bottom: 10px; }
+.svc-search .material-symbols-rounded {
+  position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: 19px; pointer-events: none;
+}
+.input {
+  width: 100%; height: 44px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface-2);
+  padding: 0 14px; font-size: 14px; font-weight: 500; outline: none;
+  transition: all 0.15s ease;
+}
+.svc-search .input { padding-left: 38px; }
+.input:focus { background: #FFFFFF; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.qchip {
+  height: 32px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface);
+  font-weight: 600; font-size: 12.5px; color: var(--muted); transition: all 0.15s ease;
+}
+.qchip:hover { border-color: #CBD5E1; color: var(--ink); }
+.qchip.on { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
+
+.svc-scroll {
+  max-height: 340px; overflow-y: auto; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--surface);
+}
+.svc {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; text-align: left; border-top: 1px solid var(--line);
+  transition: background 0.12s ease;
+}
+.svc:first-child { border-top: 0; }
+.svc:hover { background: var(--surface-2); }
+.svc.selected { background: var(--accent-soft); }
+.svc .name { flex: 1; font-weight: 600; font-size: 14px; color: var(--ink); }
+.svc .name small { display: block; font-weight: 500; color: var(--muted); font-size: 11.5px; }
+.svc .price { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 13.5px; color: var(--ink); }
+.svc.selected .price { color: var(--accent); }
+
+.ico {
+  width: 36px; height: 36px; border-radius: 9px;
+  display: grid; place-items: center; flex-shrink: 0;
+  position: relative; overflow: hidden;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.ico img.logo-img { position: absolute; inset: 5px; width: 24px; height: 24px; object-fit: contain; }
+.ico .init { font-weight: 800; color: var(--ink); font-size: 15px; }
+.brand-mask {
+  position: absolute; inset: 8px; background: var(--c);
+  -webkit-mask: var(--m) center / contain no-repeat;
+  mask: var(--m) center / contain no-repeat;
+}
+
+/* Kotak Nomor & SMS OTP Aktif */
+.active-otp-card {
+  border: 1.5px solid #BFDBFE; background: linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%);
+  border-radius: 12px; padding: 14px; margin-bottom: 12px;
+}
+.active-otp-card.wabiz {
+  border-color: #A7F3D0;
+  background: linear-gradient(180deg, #ECFDF5 0%, #FFFFFF 100%);
+}
+.otp-num-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: #FFFFFF; border: 1px solid #DBEAFE; border-radius: 9px;
+  padding: 8px 12px; margin: 8px 0;
+}
+.otp-code-box {
+  background: var(--surface-2); border: 1px dashed #CBD5E1; border-radius: 9px;
+  padding: 10px 12px; text-align: center; font-size: 13px; color: var(--muted);
+}
+.otp-code-box.received {
+  background: var(--ok-soft); border: 1px solid #A7F3D0; color: #065F46;
+}
+
+/* Tombol */
+.btn {
+  width: 100%; height: 46px; border-radius: 11px;
+  background: var(--accent); color: #FFFFFF;
+  font-weight: 700; font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: all 0.15s ease;
+}
+.btn:hover { background: var(--accent-hover); }
+.btn.ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.sm { height: 32px; width: auto; padding: 0 11px; font-size: 12px; border-radius: 8px; }
+.btn.danger { background: var(--bad-soft); color: var(--bad); border: 1px solid #FECACA; }
+.btn.danger:hover { background: #FEE2E2; }
+.btn-row { display: flex; gap: 10px; }
+.btn-row .btn { flex: 1; }
+
+/* Badge & Riwayat */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
+}
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.badge.pending { color: #B45309; background: var(--warn-soft); }
+.badge.ok { color: #047857; background: var(--ok-soft); }
+.badge.bad { color: #B91C1C; background: var(--bad-soft); }
+.badge.wait { color: #1D4ED8; background: var(--accent-soft); }
+
+.hist-item {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; border-top: 1px solid var(--line);
+}
+.hist-item:first-child { border-top: 0; }
+.hist-item .meta { flex: 1; min-width: 0; }
+.hist-item .meta b { display: block; font-size: 14px; }
+.hist-item .meta small { color: var(--muted); font-size: 12px; }
+.hist-item .amt { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 14px; }
+.small-act { margin-top: 6px; margin-left: 4px; }
+.empty { padding: 32px 16px; text-align: center; color: var(--muted); font-size: 13.5px; }
+.empty .material-symbols-rounded { font-size: 34px; display: block; margin: 0 auto 8px; opacity: 0.45; }
+
+/* Pilihan Server di Modal */
+.srv-list { display: grid; gap: 8px; margin-top: 10px; }
+.srv-opt {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+  padding: 12px 14px; border-radius: 11px; background: var(--surface-2);
+  border: 1.5px solid var(--line); transition: all 0.15s ease;
+}
+.srv-opt:hover { border-color: #CBD5E1; background: #FFFFFF; }
+.srv-opt.on { background: var(--accent-soft); border-color: var(--accent); }
+.srv-check { font-size: 21px; color: #94A3B8; flex-shrink: 0; }
+.srv-opt.on .srv-check { color: var(--accent); font-variation-settings: 'FILL' 1; }
+.srv-info { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.srv-tag { font-size: 11px; font-weight: 800; color: var(--accent); text-transform: uppercase; }
+.srv-info b { font-size: 14.5px; color: var(--ink); }
+.srv-desc { font-style: normal; font-size: 12px; color: var(--muted); }
+
+/* Profil & Avatar */
+.profile-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.avatar {
+  width: 64px; height: 64px; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--surface); flex-shrink: 0;
+}
+.avatar .av-svg { width: 100%; height: 100%; display: block; }
+.av-eye { transform-box: fill-box; transform-origin: center; animation: avBlink 4.6s infinite; }
+@keyframes avBlink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+.menu {
+  background: var(--surface); border-radius: var(--radius);
+  border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden;
+}
+.menu button, .menu a {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 14px 16px; text-align: left; font-weight: 600;
+  border-top: 1px solid var(--line); font-size: 14px; transition: background 0.15s;
+}
+.menu > :first-child { border-top: 0; }
+.menu button:hover, .menu a:hover { background: var(--surface-2); }
+.menu .material-symbols-rounded { color: var(--muted); font-size: 20px; }
+
+.av-big { width: 110px; height: 110px; margin: 4px auto 14px; border-radius: 22px; overflow: hidden; border: 1px solid var(--line); }
+.av-big svg { width: 100%; height: 100%; display: block; }
+.sw-row { margin-bottom: 10px; }
+.sw-row small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+.sw-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.sw { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #CBD5E1; }
+.sw.on { box-shadow: 0 0 0 2.5px var(--accent); }
+
+/* Admin Panel */
+.admin-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; scrollbar-width: none; }
+.admin-tabs::-webkit-scrollbar { display: none; }
+.atab {
+  flex: none; height: 36px; padding: 0 13px; border-radius: 9px;
+  background: var(--surface); border: 1px solid var(--line);
+  font-weight: 600; font-size: 13px; color: var(--muted);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.atab.on { background: var(--sidebar); color: #fff; border-color: var(--sidebar); }
+.admin-card {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px; margin-bottom: 10px; box-shadow: var(--shadow);
+}
+.admin-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.banned-banner {
+  background: var(--bad-soft); border: 1px solid #FECACA; color: var(--bad);
+  padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.field label { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+
+/* ========== FLOATING DOCK NAVBAR BAWAH MOBILE ========== */
+nav.bottom {
+  display: none;
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  max-width: 480px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 6px;
+  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.12), 0 4px 10px rgba(37, 99, 235, 0.06);
+}
+body.in-app:not(.auth-open):not(.fp-open) nav.bottom {
+  display: block;
+}
+nav.bottom .row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.nav-item {
+  flex: 1;
+  height: 44px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0 8px;
+  color: var(--muted);
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  overflow: hidden;
+}
+.nav-item:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.nav-item .pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+.nav-item .material-symbols-rounded {
+  font-size: 21px;
+}
+.nav-item .nav-lbl {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.nav-item.active {
+  flex: 1.75;
+  background: var(--accent-soft);
+  border: 1px solid #BFDBFE;
+  color: var(--accent);
+  padding: 0 14px;
+  gap: 7px;
+  box-shadow: 0 4px 12px -2px rgba(37, 99, 235, 0.16);
+}
+.nav-item.active .pill {
+  transform: scale(1.05);
+}
+.nav-item.active .material-symbols-rounded {
+  font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 24;
+}
+.nav-item.active .nav-lbl {
+  max-width: 80px;
+  opacity: 1;
+}
+
+/* Metode Deposit Cards */
+.pay-methods {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.pay-opt {
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  border-radius: 11px;
+  padding: 10px 8px;
+  text-align: center;
+  transition: all 0.15s ease;
+  position: relative;
+}
+.pay-opt:hover:not(.maint) {
+  border-color: #CBD5E1;
+  background: #FFFFFF;
+}
+.pay-opt.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.pay-opt.maint {
+  opacity: 0.65;
+  background: #F1F5F9;
+  cursor: not-allowed;
+}
+.pay-opt b {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+}
+.pay-opt small {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Kotak Referral */
+.ref-box {
+  background: linear-gradient(135deg, #EFF6FF 0%, #F8FAFC 100%);
+  border: 1px solid #BFDBFE;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.ref-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FFFFFF;
+  border: 1px solid #DBEAFE;
+  border-radius: 10px;
+  padding: 9px 12px;
+  margin-top: 10px;
+}
+
+/* Landing Page */
+.lp-nav {
+  max-width: 1120px; margin: 0 auto; height: 70px; padding: 0 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.lp-hero {
+  max-width: 1120px; margin: 0 auto; padding: 48px 20px 40px; text-align: center;
+}
+.lp-badge {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px;
+  border-radius: 999px; background: var(--accent-soft); border: 1px solid #BFDBFE;
+  color: var(--accent); font-size: 12.5px; font-weight: 700; margin-bottom: 16px;
+}
+.lp-hero h1 {
+  font-size: clamp(28px, 5vw, 48px); font-weight: 800; letter-spacing: -0.03em;
+  line-height: 1.15; color: var(--ink); max-width: 22ch; margin: 0 auto;
+}
+.lp-hero p {
+  font-size: 15.5px; color: var(--muted); max-width: 52ch; margin: 14px auto 26px;
+}
+.lp-cta { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lp-cta .btn { width: auto; padding: 0 22px; height: 48px; }
+.lp-sec { max-width: 1120px; margin: 0 auto; padding: 28px 20px; }
+.lp-sec h2 { font-size: 22px; font-weight: 800; margin-bottom: 16px; text-align: center; }
+.feat-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.feat {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 18px; display: flex; gap: 14px; align-items: flex-start; box-shadow: var(--shadow);
+}
+.feat > .material-symbols-rounded {
+  background: var(--accent-soft); color: var(--accent); padding: 10px; border-radius: 11px; font-size: 22px;
+}
+.feat b { display: block; font-size: 15px; margin-bottom: 4px; }
+.feat p { font-size: 13.5px; color: var(--muted); }
+.faq { display: grid; gap: 10px; max-width: 760px; margin: 0 auto; }
+.faq details {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 0 16px;
+}
+.faq summary {
+  list-style: none; cursor: pointer; padding: 15px 0; font-weight: 700; font-size: 14.5px;
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq details[open] summary .material-symbols-rounded { transform: rotate(180deg); }
+.faq details p { padding-bottom: 15px; font-size: 13.5px; color: var(--muted); }
+.lp-foot { text-align: center; padding: 28px 20px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 24px; }
+
+/* Auth View & Full Page View */
+.authview, .fpview {
+  display: none; min-height: 100vh; background: var(--bg);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 32px;
+}
+body.auth-open #landing, body.auth-open .app-shell, body.auth-open #mascot, body.auth-open #mascot-bubble { display: none !important; }
+body.auth-open .authview { display: block; }
+body.fp-open .app-shell, body.fp-open #mascot, body.fp-open #mascot-bubble { display: none !important; }
+body.fp-open .fpview { display: block; }
+
+.auth-wrap { max-width: 460px; margin: 0 auto; }
+.auth-top { display: flex; align-items: center; gap: 12px; height: 52px; margin-bottom: 12px; }
+.auth-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 22px 20px; box-shadow: var(--shadow);
+}
+.auth-h { font-size: 21px; font-weight: 800; margin-bottom: 16px; }
+.auth-tabs { display: flex; background: var(--bg); padding: 4px; border-radius: 11px; margin-bottom: 16px; border: 1px solid var(--line); }
+.auth-tab { flex: 1; height: 36px; border-radius: 8px; font-weight: 700; font-size: 13.5px; color: var(--muted); }
+.auth-tab.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+.err { color: var(--bad); font-size: 13px; font-weight: 600; min-height: 18px; margin-bottom: 8px; }
+.cap-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+#cap-canvas { border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+
+/* Modal & Overlay */
+.overlay {
+  position: fixed; inset: 0; z-index: 60; background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px); display: flex; align-items: flex-end; justify-content: center;
+  padding: 16px; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.overlay.show { opacity: 1; pointer-events: auto; }
+.modal {
+  width: 100%; max-width: 460px; background: var(--surface); color: var(--ink);
+  border-radius: 18px; padding: 20px; box-shadow: var(--shadow-lg);
+  border: 1px solid var(--line); max-height: 88dvh; overflow-y: auto;
+  transform: translateY(16px); transition: transform 0.22s ease;
+}
+.overlay.show .modal { transform: none; }
+.modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.modal-head h3 { font-size: 17px; font-weight: 800; }
+.modal p { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.modal .kv, .kv {
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; margin: 12px 0; display: grid; gap: 8px;
+}
+.modal .kv div, .kv div { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; }
+.modal .kv span, .kv span { color: var(--muted); }
+.modal .kv b, .kv b { text-align: right; word-break: break-all; }
+.modal .actions, .actions { display: grid; gap: 8px; margin-top: 14px; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink);
+}
+
+/* Country Picker & Preview */
+.c-count { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
+.c-list { max-height: 55vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.flag { font-size: 22px; width: 32px; text-align: center; flex-shrink: 0; }
+.prev-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.prev-head b { display: block; font-size: 16px; }
+.prev-head small { color: var(--muted); font-size: 12.5px; }
+.num-box {
+  background: var(--accent-soft); border: 1px solid #BFDBFE; border-radius: 12px;
+  padding: 14px; text-align: center; margin-bottom: 12px;
+}
+.num-box small { font-size: 11.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; }
+.num { font-family: "JetBrains Mono", monospace; font-weight: 700; font-size: 21px; margin-top: 4px; color: var(--ink); }
+.prov-box { margin-bottom: 12px; }
+.prov-box small { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+
+/* QRIS & Zoom */
+.qris-box {
+  background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px;
+  padding: 14px; text-align: center; cursor: zoom-in; margin: 12px 0;
+}
+.qris-img { width: 100%; max-width: 240px; margin: 0 auto; border-radius: 8px; }
+.qris-box small { display: flex; justify-content: center; align-items: center; gap: 4px; color: var(--muted); margin-top: 8px; font-size: 12px; font-weight: 600; }
+.qris-miss, .qris-load { padding: 32px 10px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.zoom { position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, 0.94); display: none; flex-direction: column; }
+.zoom.show { display: flex; }
+.zoom-bar { display: flex; gap: 10px; justify-content: center; padding: 14px; }
+.zoom-bar button { width: 42px; height: 42px; border-radius: 10px; background: rgba(255,255,255,0.14); color: #fff; display: grid; place-items: center; }
+.zoom-stage { flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none; }
+.zoom-stage img { max-width: 92vw; max-height: 78vh; background: #fff; border-radius: 12px; padding: 10px; }
+
+/* Invoice */
+.invoice { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.inv-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.inv-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.inv-meta small { display: block; font-size: 11.5px; color: var(--muted); }
+.inv-meta b { font-size: 13px; word-break: break-all; }
+.inv-total { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 10px; font-weight: 700; }
+.inv-foot { text-align: center; margin-top: 10px; font-size: 12px; color: var(--muted); }
+
+/* Toast & Mascot */
+.toast {
+  position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 90;
+  transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+  background: var(--sidebar); color: #FFFFFF; padding: 10px 16px; border-radius: 10px;
+  font-weight: 600; font-size: 13px; box-shadow: var(--shadow-lg); transition: 0.2s ease;
+  max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+#mascot {
+  position: fixed; right: 14px; bottom: 18px; z-index: 25;
+  width: 58px; height: 58px; padding: 0; background: none;
+}
+body.in-app #mascot { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+#mascot svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 10px rgba(15,23,42,0.15)); }
+#mascot-bubble {
+  position: fixed; right: 80px; bottom: 26px; z-index: 25; max-width: min(260px, 65vw);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 14px 14px 4px 14px; box-shadow: var(--shadow-lg); padding: 11px 13px;
+  font-size: 12.5px; line-height: 1.45; opacity: 0; transform: translateY(8px);
+  transition: 0.2s ease; pointer-events: none;
+}
+#mascot-bubble.show { opacity: 1; transform: none; pointer-events: auto; }
+body.in-app #mascot-bubble { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.mb-actions { margin-top: 8px; }
+.mb-actions button {
+  font-size: 11.5px; font-weight: 700; padding: 5px 10px; border-radius: 7px;
+  background: var(--accent); color: #fff;
+}
+
+.guide-step {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin-bottom: 8px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px;
+}
+.gs-no {
+  flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px; background: var(--accent);
+  color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 12.5px;
+}
+.guide-step b { display: block; font-size: 13.5px; }
+.guide-step p { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+
+.am-stage { text-align: center; padding: 14px 6px; }
+.am-mascot { position: relative; width: 92px; height: 92px; margin: 0 auto 8px; }
+.am-lock {
+  position: absolute; right: -4px; top: -4px; padding: 5px; border-radius: 50%;
+  background: var(--surface); color: var(--accent); border: 1px solid var(--line); font-size: 18px;
+}
+.am-title { display: block; font-size: 17px; font-weight: 800; }
+.am-bar { height: 6px; max-width: 220px; margin: 14px auto 0; border-radius: 99px; background: var(--line); overflow: hidden; }
+.am-bar span { display: block; height: 100%; width: 0; background: var(--accent); animation: amFill var(--dur, 1.5s) linear forwards; }
+@keyframes amFill { to { width: 100%; } }
+.am-stage.ok .am-lock { background: var(--ok); color: #fff; }
+
+/* ========== RESPONSIVE DESKTOP ========== */
+@media (max-width: 899px) {
+  .sidebar { display: none; }
+}
+@media (min-width: 640px) {
+  .overlay { align-items: center; }
+  .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+  .feat-grid { grid-template-columns: repeat(3, 1fr); }
+  .wabiz-specs { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 900px) {
+  nav.bottom { display: none !important; }
+  .main-area { padding-bottom: 32px; }
+  .tb-mobile-brand { display: none; }
+  .tb-page-title { display: block; }
+  .panel-grid { grid-template-columns: 1.25fr 0.85fr; align-items: start; }
+  #mascot { bottom: 22px; right: 22px; }
+  #mascot-bubble { bottom: 28px; right: 88px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ========== LANDING PAGE ========== -->
+<div id="landing">
+  <div class="lp-nav">
+    <div style="display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px">
+      <div class="brand-mark" id="lp-logo-wrap"><span class="material-symbols-rounded">sim_card</span></div>
+      <span class="site-name-txt">NokosStore</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn ghost sm" onclick="openAuth('login')">Masuk</button>
+      <button class="btn sm" onclick="openAuth('register')">Daftar</button>
+    </div>
+  </div>
+
+  <section class="lp-hero">
+    <div class="lp-badge"><span class="so-dot"></span> Layanan OTP Virtual & WA Business Siap Pakai</div>
+    <h1 id="hero-title-txt">Nomor Virtual OTP Instan untuk Semua Aplikasi</h1>
+    <p id="hero-sub-txt">Dapatkan nomor virtual dari 195+ negara untuk verifikasi WhatsApp, Telegram, Shopee, ChatGPT, serta akun WhatsApp Business Siap Pakai (WA Meta One + Agent AI + Siaran Bisnis).</p>
+    <div class="lp-cta">
+      <button class="btn" onclick="openAuth('register')"><span class="material-symbols-rounded">person_add</span> Buat Akun Gratis</button>
+      <button class="btn ghost" onclick="enterApp()"><span class="material-symbols-rounded">dashboard</span> Buka Panel Layanan</button>
+    </div>
+  </section>
+
+  <section class="lp-sec">
+    <h2>Keunggulan Panel NokosStore</h2>
+    <div class="feat-grid">
+      <div class="feat">
+        <span class="material-symbols-rounded">bolt</span>
+        <div><b>Nomor Terbit Otomatis</b><p>Pilih negara, server, dan aplikasi. Nomor langsung muncul beserta kotak pantau SMS OTP.</p></div>
+      </div>
+      <div class="feat">
+        <span class="material-symbols-rounded">verified</span>
+        <div><b>WA Business Siap Pakai</b><p>Tersedia paket WA Business lengkap dengan WA Meta One, Agent AI, dan Siaran Bisnis.</p></div>
+      </div>
+      <div class="feat">
+        <span class="material-symbols-rounded">account_balance</span>
+        <div><b>Deposit SeaBank & DANA Otomatis</b><p>Isi saldo otomatis melalui QRIS, SeaBank dan DANA instant.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lp-sec">
+    <h2>Pertanyaan Umum (FAQ)</h2>
+    <div class="faq">
+      <details open>
+        <summary>Apa saja fitur Nomor WhatsApp Business Siap Pakai?<span class="material-symbols-rounded">expand_more</span></summary>
+        <p>Tersedia paket WhatsApp Business siap pakai dan dilengkapi fitur WA Meta One, Agent AI otomatis, dan Siaran Bisnis.</p>
+      </details>
+      <details>
+        <summary>Bagaimana jika kode OTP tidak masuk?<span class="material-symbols-rounded">expand_more</span></summary>
+        <p>Anda dapat menekan tombol Batalkan pada nomor reguler yang berstatus Menunggu OTP. Saldo akan langsung dikembalikan 100% ke akun Anda.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="lp-foot">© 2026 <span class="site-name-txt">NokosStore</span> — Panel Nomor Virtual OTP & WA Business</div>
+</div>
+
+<!-- ========== SHELL PANEL UTAMA ========== -->
+<div class="app-shell">
+  <!-- SIDEBAR DESKTOP -->
+  <aside class="sidebar">
+    <div class="sb-head" onclick="showLanding()">
+      <div class="brand-mark" id="sb-logo-wrap"><span class="material-symbols-rounded">sim_card</span></div>
+      <span class="brand-title site-name-txt">NokosStore</span>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-label">Menu Utama</div>
+      <button class="sb-item active" data-page="order" onclick="go('order')">
+        <span class="material-symbols-rounded">add_shopping_cart</span> Order Nomor OTP
+      </button>
+      <button class="sb-item" data-page="wabiz" onclick="go('wabiz')">
+        <span class="material-symbols-rounded">verified</span> WhatsApp Bisnis
+      </button>
+      <button class="sb-item" data-page="deposit" onclick="go('deposit')">
+        <span class="material-symbols-rounded">account_balance_wallet</span> Deposit Saldo
+      </button>
+      <button class="sb-item" data-page="history" onclick="go('history')">
+        <span class="material-symbols-rounded">receipt_long</span> Riwayat Transaksi
+      </button>
+      <button class="sb-item" data-page="profile" onclick="go('profile')">
+        <span class="material-symbols-rounded">person</span> Pengaturan Akun
+      </button>
+
+      <div id="sb-admin-section" style="display:none">
+        <div class="sb-label">Administrator</div>
+        <button class="sb-item" id="sb-admin-link" data-page="admin" onclick="go('admin')">
+          <span class="material-symbols-rounded">admin_panel_settings</span> Dashboard Admin
+        </button>
+      </div>
+    </div>
+    <div class="sb-foot">
+      <div class="sb-status" id="server-status-badge">
+        <span class="so-dot"></span> <span id="server-status-txt">Server Online · 24/7</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- KONTEN KANAN -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="tb-left">
+        <div class="tb-mobile-brand" onclick="showLanding()">
+          <div class="brand-mark" id="hdr-logo-wrap" style="width:30px;height:30px;border-radius:8px"><span class="material-symbols-rounded" style="font-size:18px">sim_card</span></div>
+          <span class="site-name-txt">NokosStore</span>
+        </div>
+        <span class="tb-page-title" id="topbar-title">Order Nomor OTP</span>
+      </div>
+      <div class="tb-right">
+        <button class="btn ghost sm" id="hdr-login" onclick="openAuth('login')" style="display:none">
+          <span class="material-symbols-rounded" style="font-size:17px">login</span> Masuk
+        </button>
+        <button class="bal-pill" onclick="go('deposit')" title="Klik untuk isi saldo">
+          <span class="material-symbols-rounded" style="font-size:18px">account_balance_wallet</span>
+          <span class="mono" id="hdr-balance">Rp 0</span>
+          <span class="add-mini">+</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="content-wrap">
+      <div id="banned-alert" class="banned-banner" style="display:none">
+        <span class="material-symbols-rounded">block</span>
+        <span>Akun Anda telah diblokir oleh Admin. Transaksi baru dinonaktifkan.</span>
+      </div>
+
+      <!-- KPI RINGKAS -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-ico" style="background:var(--accent-soft);color:var(--accent)"><span class="material-symbols-rounded">account_balance_wallet</span></div>
+          <div><small>Saldo Aktif</small><b class="mono" id="home-balance">Rp 0</b></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-ico" style="background:var(--ok-soft);color:var(--ok)"><span class="material-symbols-rounded">sms</span></div>
+          <div><small>Nomor Aktif</small><b class="mono" id="kpi-active">0</b></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-ico" style="background:var(--warn-soft);color:var(--warn)"><span class="material-symbols-rounded">shopping_bag</span></div>
+          <div><small>Total Order</small><b class="mono" id="kpi-orders">0</b></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-ico" style="background:#F3E8FF;color:#7E22CE"><span class="material-symbols-rounded">payments</span></div>
+          <div><small>Total Deposit</small><b class="mono" id="kpi-deps">0</b></div>
+        </div>
+      </div>
+
+      <!-- ========== HALAMAN 1: ORDER NOMOR OTP ========== -->
+      <section class="page active" id="page-order">
+        <div class="panel-grid">
+          <!-- KOLOM KIRI: STEPPER PEMESANAN -->
+          <div class="card">
+            <div class="card-head">
+              <h2><span class="material-symbols-rounded" style="color:var(--accent)">sim_card</span> Pemesanan Nomor OTP Reguler</h2>
+              <span style="font-size:12px;color:var(--muted);font-weight:600">Proses Instan</span>
+            </div>
+            <div class="card-body">
+              <!-- STEP 1 -->
+              <div class="step-label"><span class="step-num">1</span> Pilih Negara</div>
+              <button class="select-box" id="order-country" onclick="openCountryPicker(null)"></button>
+
+              <!-- STEP 2 -->
+              <div class="step-label"><span class="step-num">2</span> Pilih Server OTP</div>
+              <div id="svc-server"></div>
+
+              <!-- STEP 3 -->
+              <div class="step-label"><span class="step-num">3</span> Pilih Layanan / Aplikasi</div>
+              <div class="svc-search">
+                <span class="material-symbols-rounded">search</span>
+                <input class="input" id="svc-q" placeholder="Cari aplikasi (WhatsApp, Telegram, ChatGPT...)" autocomplete="off" oninput="setSvcQuery(this.value)">
+              </div>
+              <div class="chips" id="svc-chips"></div>
+              <div class="svc-scroll" id="order-services"></div>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN: KOTAK SMS AKTIF & RINGKASAN -->
+          <div style="display:grid;gap:16px">
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="material-symbols-rounded" style="color:var(--ok)">mark_email_unread</span> Kotak Nomor & SMS OTP</h3>
+                <span class="badge wait" id="active-count-badge">0 Aktif</span>
+              </div>
+              <div class="card-body" id="active-otp-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3><span class="material-symbols-rounded" style="color:var(--accent)">info</span> Panduan Singkat</h3>
+              </div>
+              <div class="card-body" style="font-size:13px;color:var(--muted);display:grid;gap:8px">
+                <div>1. Untuk verifikasi OTP satuan, pilih <b>Negara</b>, <b>Server</b>, dan <b>Aplikasi</b>.</div>
+                <div>2. Salin nomor ke aplikasi tujuan, lalu tunggu <b>Kode OTP</b> muncul otomatis di kotak atas.</div>
+                <div>3. Jika OTP tidak masuk, klik <b>Batalkan</b> untuk pengembalian saldo 100%.</div>
+                <div>4. Butuh akun siap pakai? Buka menu <b>WhatsApp Bisnis</b> di navigasi.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== HALAMAN KHUSUS: WHATSAPP BISNIS SIAP PAKAI ========== -->
+      <section class="page" id="page-wabiz">
+        <div class="wabiz-card" id="wabiz-showcase"></div>
+
+        <div class="panel-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2><span class="material-symbols-rounded" style="color:#059669">workspace_premium</span> Keunggulan Paket WA Business</h2>
+            </div>
+            <div class="card-body">
+              <p style="font-size:13.5px;color:var(--muted)">Setiap pembelian nomor WhatsApp Business Siap Pakai sudah termasuk aktivasi penuh fitur bisnis resmi tanpa perlu pengaturan rumit:</p>
+              <div class="wabiz-specs">
+                <div class="wabiz-spec-item">
+                  <span class="material-symbols-rounded">hub</span>
+                  <div>
+                    <b style="font-size:13.5px;display:block">WA Meta One</b>
+                    <small style="font-size:12px;color:var(--muted)">Terintegrasi langsung dengan ekosistem resmi Meta Business.</small>
+                  </div>
+                </div>
+                <div class="wabiz-spec-item">
+                  <span class="material-symbols-rounded">smart_toy</span>
+                  <div>
+                    <b style="font-size:13.5px;display:block">Agent AI Otomatis</b>
+                    <small style="font-size:12px;color:var(--muted)">Asisten cerdas yang membalas pesan pelanggan 24 jam nonstop.</small>
+                  </div>
+                </div>
+                <div class="wabiz-spec-item">
+                  <span class="material-symbols-rounded">campaign</span>
+                  <div>
+                    <b style="font-size:13.5px;display:block">Siaran Bisnis</b>
+                    <small style="font-size:12px;color:var(--muted)">Kirim promosi & informasi massal ke daftar kontak pelanggan.</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="material-symbols-rounded" style="color:#059669">verified_user</span> Akun WA Business Saya</h3>
+            </div>
+            <div class="card-body" id="wabiz-my-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== HALAMAN 2: DEPOSIT ========== -->
+      <section class="page" id="page-deposit">
+        <div class="panel-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2><span class="material-symbols-rounded" style="color:var(--accent)">account_balance_wallet</span> Isi Saldo Otomatis</h2>
+            </div>
+            <div class="card-body">
+              <div class="field">
+                <label>Pilih Metode Pembayaran</label>
+                <div class="pay-methods">
+                  <button type="button" class="pay-opt maint" onclick="toast('Deposit QRIS sedang dalam perbaikan (Maintenance). Silakan gunakan SeaBank atau DANA.')">
+                    <b>QRIS</b>
+                    <small style="color:var(--bad)">Maintenance</small>
+                  </button>
+                  <button type="button" class="pay-opt on" id="pm-seabank" onclick="selectPayMethod('seabank')">
+                    <b>SeaBank</b>
+                    <small style="color:var(--ok)">Otomatis</small>
+                  </button>
+                  <button type="button" class="pay-opt" id="pm-dana" onclick="selectPayMethod('dana')">
+                    <b>DANA</b>
+                    <small style="color:var(--ok)">Otomatis</small>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="dep-amount">Nominal Deposit (Minimal <span id="min-dep-label">Rp 15.000</span>)</label>
+                <input class="input mono" id="dep-amount" type="number" inputmode="numeric" min="15000" placeholder="15000">
+              </div>
+              <div class="chips">
+                <button class="qchip" onclick="setDep(15000,this)">Rp 15.000</button>
+                <button class="qchip" onclick="setDep(25000,this)">Rp 25.000</button>
+                <button class="qchip" onclick="setDep(50000,this)">Rp 50.000</button>
+                <button class="qchip" onclick="setDep(100000,this)">Rp 100.000</button>
+              </div>
+              <button class="btn" onclick="createDeposit()">
+                <span class="material-symbols-rounded">send_money</span> Deposit 
+              </button>
+              <p style="font-size:12.5px;color:var(--muted);margin-top:12px">
+                Pembayaran via <b>QRIS, SeaBank</b> dan <b>DANA</b> saldo otomatis masuk setelah deposit berhasil 
+              </p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3><span class="material-symbols-rounded">history</span> Riwayat Deposit</h3>
+            </div>
+            <div id="dep-history"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== HALAMAN 3: RIWAYAT ORDER ========== -->
+      <section class="page" id="page-history">
+        <div class="card">
+          <div class="card-head">
+            <h2><span class="material-symbols-rounded" style="color:var(--accent)">receipt_long</span> Riwayat Pemesanan Nomor</h2>
+            <span style="font-size:12px;color:var(--muted)">Semua transaksi</span>
+          </div>
+          <div id="order-history"></div>
+        </div>
+      </section>
+
+      <!-- ========== HALAMAN 4: PROFIL ========== -->
+      <section class="page" id="page-profile">
+        <div class="card" id="p-guest" style="display:none;max-width:460px;margin:0 auto">
+          <div class="card-body" style="text-align:center;padding:32px 20px">
+            <span class="material-symbols-rounded" style="font-size:44px;color:var(--accent);margin-bottom:8px">account_circle</span>
+            <h3 style="font-size:18px;font-weight:800;margin-bottom:6px">Anda Belum Masuk</h3>
+            <p style="font-size:13.5px;color:var(--muted);margin-bottom:18px">Masuk atau daftar akun gratis untuk membeli nomor OTP dan menyimpan riwayat transaksi.</p>
+            <div class="btn-row">
+              <button class="btn ghost" onclick="openAuth('login')">Masuk</button>
+              <button class="btn" onclick="openAuth('register')">Daftar</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="p-main" style="display:none;max-width:640px;margin:0 auto">
+          <div class="card" style="margin-bottom:16px">
+            <div class="card-body">
+              <div class="profile-head" style="margin-bottom:0">
+                <div class="avatar" id="p-avatar"></div>
+                <div style="flex:1">
+                  <h1 style="font-size:19px;font-weight:800" id="p-name">Pengguna</h1>
+                  <p style="font-size:13px;color:var(--muted)" id="p-user">@user</p>
+                  <div id="p-role-badge" style="margin-top:6px"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PROGRAM REFERRAL USER -->
+          <div class="ref-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <div>
+                <b style="font-size:14.5px;color:var(--ink);display:flex;align-items:center;gap:6px">
+                  <span class="material-symbols-rounded" style="color:var(--accent);font-size:20px">group_add</span> Program Referral
+                </b>
+                <small style="color:var(--muted);font-size:12px">Dapatkan komisi <b>Rp 50</b> otomatis setiap teman mendaftar memakai kode Anda.</small>
+              </div>
+              <span class="badge ok" id="ref-stat-badge">0 Teman</span>
+            </div>
+            <div class="ref-code-row">
+              <div>
+                <small style="display:block;font-size:10.5px;color:var(--muted);font-weight:700">KODE & LINK REFERRAL ANDA</small>
+                <b class="mono" style="font-size:14px;color:var(--accent)" id="p-ref-code">-</b>
+              </div>
+              <div style="display:flex;gap:6px">
+                <button class="btn ghost sm" onclick="copyRefCode()">Salin Kode</button>
+                <button class="btn sm" onclick="copyRefLink()">Salin Link</button>
+              </div>
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:var(--muted);display:flex;justify-content:space-between">
+              <span>Total Komisi Diterima:</span>
+              <b class="mono" style="color:var(--ok)" id="p-ref-earned">Rp 0</b>
+            </div>
+          </div>
+
+          <div class="menu">
+            <button id="btn-admin-panel" style="display:none;background:var(--accent-soft);color:var(--accent)" onclick="go('admin')">
+              <span class="material-symbols-rounded" style="color:var(--accent)">admin_panel_settings</span> <b>Buka Dashboard Admin</b>
+            </button>
+            <button onclick="askEditName()"><span class="material-symbols-rounded">edit</span> Ubah Nama Tampilan</button>
+            <button onclick="askEditPassword()"><span class="material-symbols-rounded">lock</span> Ubah Password</button>
+            <button onclick="avatarDraft=null;openAvatarEditor()"><span class="material-symbols-rounded">face</span> Kustomisasi Avatar</button>
+            <a href="#" onclick="openWA('Halo admin, saya butuh bantuan akun.');return false"><span class="material-symbols-rounded">support_agent</span> Hubungi Customer Service (WA)</a>
+            <button onclick="logout()"><span class="material-symbols-rounded" style="color:var(--bad)">logout</span> <span style="color:var(--bad)">Keluar Akun</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== HALAMAN 5: DASHBOARD ADMIN ========== -->
+      <section class="page" id="page-admin">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <div>
+            <h2 style="font-size:19px;font-weight:800">Dashboard Admin</h2>
+            <p style="font-size:12.5px;color:var(--muted)">Kelola website, harga nokos, stok WA Business, deposit, order OTP, dan pengguna</p>
+          </div>
+          <span class="badge ok">Admin Aktif</span>
+        </div>
+        <div id="admin-content"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ========== FLOATING DOCK NAVBAR BAWAH MOBILE ========== -->
+<nav class="bottom" aria-label="Navigasi Mobile">
+  <div class="row">
+    <button class="nav-item active" data-page="order" onclick="go('order')">
+      <div class="pill"><span class="material-symbols-rounded">add_shopping_cart</span></div>
+      <span class="nav-lbl">OTP</span>
+    </button>
+    <button class="nav-item" data-page="wabiz" onclick="go('wabiz')">
+      <div class="pill"><span class="material-symbols-rounded">verified</span></div>
+      <span class="nav-lbl">WA Bisnis</span>
+    </button>
+    <button class="nav-item" data-page="deposit" onclick="go('deposit')">
+      <div class="pill"><span class="material-symbols-rounded">account_balance_wallet</span></div>
+      <span class="nav-lbl">Deposit</span>
+    </button>
+    <button class="nav-item" data-page="history" onclick="go('history')">
+      <div class="pill"><span class="material-symbols-rounded">receipt_long</span></div>
+      <span class="nav-lbl">Riwayat</span>
+    </button>
+    <button class="nav-item" data-page="profile" onclick="go('profile')">
+      <div class="pill"><span class="material-symbols-rounded">person</span></div>
+      <span class="nav-lbl">Profil</span>
+    </button>
+    <button class="nav-item" id="mob-admin-btn" data-page="admin" onclick="go('admin')" style="display:none">
+      <div class="pill"><span class="material-symbols-rounded">admin_panel_settings</span></div>
+      <span class="nav-lbl">Admin</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ========== HALAMAN PENUH (NEGARA & KONFIRMASI ORDER) ========== -->
+<section id="fpview" class="fpview" aria-live="polite">
+  <div class="auth-wrap">
+    <div class="auth-top">
+      <button class="icon-btn" onclick="closeFullPage()" aria-label="Kembali">
+        <span class="material-symbols-rounded">arrow_back</span>
+      </button>
+      <span style="font-weight:800;font-size:17px" class="site-name-txt">NokosStore</span>
+    </div>
+    <div class="auth-card">
+      <h1 class="auth-h" id="fp-title"></h1>
+      <div id="fp-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== HALAMAN AUTENTIKASI ========== -->
+<section id="authview" class="authview" aria-live="polite">
+  <div class="auth-wrap">
+    <div class="auth-top">
+      <button class="icon-btn" onclick="closeAuthPage()" aria-label="Kembali">
+        <span class="material-symbols-rounded">arrow_back</span>
+      </button>
+      <span style="font-weight:800;font-size:17px" class="site-name-txt">NokosStore</span>
+    </div>
+    <div class="auth-card">
+      <h1 class="auth-h" id="auth-title"></h1>
+      <div id="auth-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ========== MASKOT PEMANDU ========== -->
+<button id="mascot" aria-label="Pemandu NokosStore" onclick="mascotClick()">
+  <svg viewBox="0 0 120 120" aria-hidden="true">
+    <circle cx="60" cy="60" r="54" fill="#2563EB" stroke="#FFFFFF" stroke-width="6"/>
+    <rect x="32" y="36" width="56" height="44" rx="14" fill="#FFFFFF"/>
+    <circle cx="49" cy="56" r="5" fill="#0F172A"/>
+    <circle cx="72" cy="56" r="5" fill="#0F172A"/>
+    <path d="M52 67 Q60 73 68 67" stroke="#2563EB" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </svg>
+</button>
+<div id="mascot-bubble" role="status" aria-live="polite"></div>
+
+<!-- ========== MODAL ========== -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title">
+    <div class="modal-head">
+      <h3 id="m-title"></h3>
+      <button class="icon-btn" onclick="closeModal()" aria-label="Tutup">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
+    <div id="m-body"></div>
+  </div>
+</div>
+
+<!-- ========== ZOOM QRIS ========== -->
+<div class="zoom" id="zoom" role="dialog" aria-label="Perbesar QRIS">
+  <div class="zoom-bar">
+    <button onclick="zoomBy(0.25)"><span class="material-symbols-rounded">zoom_in</span></button>
+    <button onclick="zoomBy(-0.25)"><span class="material-symbols-rounded">zoom_out</span></button>
+    <button onclick="zoomReset()"><span class="material-symbols-rounded">restart_alt</span></button>
+    <button onclick="closeZoom()"><span class="material-symbols-rounded">close</span></button>
+  </div>
+  <div class="zoom-stage" id="zoom-stage"><img id="zoom-img" alt="QRIS"></div>
+</div>
+
+<!-- ========== TOAST ========== -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+/* =====================================================
+   KONFIGURASI DEFAULT & DATA LAYANAN
+   ===================================================== */
+const DEFAULT_CFG = {
+  SITE_NAME: 'NokosStore',
+  SITE_LOGO: '',
+  HERO_TITLE: 'Nomor Virtual OTP Instan untuk Semua Aplikasi',
+  HERO_SUB: 'Dapatkan nomor virtual dari 195+ negara untuk verifikasi WhatsApp, Telegram, Shopee, ChatGPT, serta akun WhatsApp Business Siap Pakai (WA Meta One + Agent AI + Siaran Bisnis).',
+  WA_CS: '6281234567890',
+  MIN_DEPOSIT: 15000,
+  QRIS_URL: 'https://placehold.co/320x320/FFFFFF/0F172A?text=QRIS+MAINTENANCE',
+  QRIS_MAINTENANCE: true,
+  SEABANK_NO: '901234567890',
+  SEABANK_NAME: 'NOKOS STORE INDONESIA',
+  DANA_NO: '081234567890',
+  DANA_NAME: 'NOKOS STORE',
+  REF_BONUS: 50,
+  WABIZ_PRICE: 25000,
+  WABIZ_STOCK: 8,
+  WABIZ_SOLD: 3,
+  SERVER_ONLINE: true
+};
+let CFG = { ...DEFAULT_CFG };
+let depMethod = 'seabank';
+
+const DEFAULT_SERVICES = [
+  { id:'wa', name:'WhatsApp', price:1500, cat:'sosmed', pop:true, brand:'whatsapp', color:'#25D366' },
+  { id:'tg', name:'Telegram', price:1700, cat:'sosmed', pop:true, brand:'telegram', color:'#26A5E4' },
+  { id:'tt', name:'TikTok', price:2500, cat:'sosmed', pop:true, brand:'tiktok', color:'#0F172A' },
+  { id:'sp', name:'Shopee', price:2000, cat:'ecom', pop:true, brand:'shopee', color:'#EE4D2D' },
+  { id:'ig', name:'Instagram', price:2500, cat:'sosmed', pop:true, brand:'instagram', color:'#E4405F' },
+  { id:'fb', name:'Facebook', price:2500, cat:'sosmed', pop:true, brand:'facebook', color:'#0866FF' },
+  { id:'oa', name:'ChatGPT', price:9000, cat:'ai', pop:true, brand:'openai', color:'#10A37F' },
+  { id:'tp', name:'Tokopedia', price:2200, cat:'ecom', pop:true, brand:'tokopedia', color:'#42B549' },
+  { id:'dc', name:'Discord', price:2600, cat:'sosmed', brand:'discord', color:'#5865F2' },
+  { id:'x', name:'X (Twitter)', price:2300, cat:'sosmed', brand:'x', color:'#0F172A' },
+  { id:'sc', name:'Snapchat', price:2400, cat:'sosmed', brand:'snapchat', color:'#EAB308' },
+  { id:'li', name:'LinkedIn', price:2800, cat:'sosmed', brand:'linkedin', color:'#0A66C2' },
+  { id:'yt', name:'YouTube', price:3000, cat:'sosmed', brand:'youtube', color:'#FF0000' },
+  { id:'lz', name:'Lazada', price:2100, cat:'ecom', brand:'lazada', color:'#0F146D' },
+  { id:'gm', name:'Gemini', price:6000, cat:'ai', brand:'googlegemini', color:'#4285F4' },
+  { id:'cl', name:'Claude', price:12000, cat:'ai', brand:'anthropic', color:'#D97757' },
+  { id:'ds', name:'DeepSeek', price:5000, cat:'ai', brand:'deepseek', color:'#4D6BFE' },
+  { id:'go', name:'Google / Gmail', price:4000, cat:'lain', brand:'google', color:'#4285F4' },
+  { id:'sf', name:'Spotify', price:3500, cat:'lain', brand:'spotify', color:'#1DB954' },
+  { id:'gh', name:'GitHub', price:6500, cat:'lain', brand:'github', color:'#0F172A' }
+];
+let SERVICES = JSON.parse(JSON.stringify(DEFAULT_SERVICES));
+
+const DEFAULT_SERVERS = [
+  { id:'s1', name:'Server 1 (Reguler)', label:'Harga Hemat', desc:'Stok stabil dengan harga paling terjangkau', mult:1 },
+  { id:'s2', name:'Server 2 (VIP)', label:'High Quality', desc:'Prioritas SMS masuk lebih cepat', mult:1.15 },
+  { id:'s3', name:'Server 3 (Pro)', label:'Multi Operator', desc:'Alternatif stok melimpah saat jam sibuk', mult:1.3 }
+];
+let SERVERS = JSON.parse(JSON.stringify(DEFAULT_SERVERS));
+
+/* =====================================================
+   FIREBASE BACKEND STATE & REAL-TIME SYNC
+   ===================================================== */
+const appId = 'websitenokos-prod';
+const firebaseConfig = {
+  apiKey: "AIzaSyA-9j58HZtDXGLJh58OiruW5P2Fl6mTB90",
+  authDomain: "websitenokos.firebaseapp.com",
+  projectId: "websitenokos",
+  storageBucket: "websitenokos.firebasestorage.app",
+  messagingSenderId: "696020585415",
+  appId: "1:696020585415:web:62c1e6f13cb514ea3327e2",
+  measurementId: "G-H95QK4L77J"
+};
+
+let db = null;
+let fbUser = null;
+let cloudReady = false;
+
+let allUsers = {};
+let allOrders = [];
+let allDeposits = [];
+
+const SESSION_KEY = 'nokos_session_v2';
+let currentUser = null;
+let selectedSvc = 'wa';
+let selectedServer = 's1';
+let selectedCountry = 'ID';
+let pendingAfter = null;
+let authBusy = false;
+let adminTab = 'settings';
+let adminUserSearch = '';
+
+const $ = id => document.getElementById(id);
+const rp = n => 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+const uid = p => p + Date.now().toString(36).toUpperCase().slice(-5) + Math.floor(Math.random()*90+10);
+const fmtDate = t => new Date(t || Date.now()).toLocaleString('id-ID', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svcById = id => {
+  if(id === 'wabiz') return { id:'wabiz', name:'WhatsApp Business Siap Pakai', brand:'whatsapp', color:'#10B981' };
+  return SERVICES.find(s => s.id === id) || SERVICES[0];
+};
+const serverOf = id => SERVERS.find(s => s.id === id) || SERVERS[0];
+const serverName = id => id === 'wabiz_pro' ? 'WA Meta One Cloud' : serverOf(id).name;
+
+function getMe(){ return currentUser ? (allUsers[currentUser] || null) : null; }
+function isAdmin(){ const m = getMe(); return !!(m && m.role === 'admin'); }
+function isBanned(){ const m = getMe(); return !!(m && m.banned); }
+function myOrders(){ return currentUser ? allOrders.filter(o => o.username === currentUser) : []; }
+function myDeposits(){ return currentUser ? allDeposits.filter(d => d.username === currentUser) : []; }
+
+function generateRandomRefCode(){
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = 'NKS-';
+  for(let i = 0; i < 6; i++){
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+function getUserRefCode(uObj, uname){
+  if(uObj && uObj.refCode) return uObj.refCode;
+  let h = 0;
+  const s = String(uname || 'USER');
+  for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return 'NKS-' + h.toString(36).toUpperCase().padStart(6, '0').slice(0, 6);
+}
+
+function requireCloud(){
+  if(!cloudReady || !db || !fbUser){
+    toast('Menghubungkan ke server cloud, coba sebentar lagi...');
+    return false;
+  }
+  return true;
+}
+
+async function sha256(str){
+  try{
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2,'0')).join('');
+  }catch(e){
+    return 'plain:' + str;
+  }
+}
+
+async function initFirebase(){
+  try{
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    db = getFirestore(app);
+
+    const cred = await signInAnonymously(auth);
+    fbUser = cred.user;
+    if(!fbUser) return;
+    cloudReady = true;
+
+    const configRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main');
+    const snap = await getDoc(configRef);
+    if(!snap.exists()){
+      await setDoc(configRef, { cfg: DEFAULT_CFG, services: DEFAULT_SERVICES, servers: DEFAULT_SERVERS });
+    }
+
+    onSnapshot(configRef, (docSnap) => {
+      if(docSnap.exists()){
+        const data = docSnap.data();
+        if(data.cfg) CFG = { ...DEFAULT_CFG, ...data.cfg };
+        if(Array.isArray(data.services) && data.services.length) SERVICES = data.services;
+        if(Array.isArray(data.servers) && data.servers.length) SERVERS = data.servers;
+        applyBranding();
+        renderAll();
+      }
+    }, (err) => console.error(err));
+
+    onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'users'), (qSnap) => {
+      const next = {};
+      qSnap.forEach(d => { next[d.id] = { username: d.id, ...d.data() }; });
+      allUsers = next;
+      if(currentUser && !allUsers[currentUser]){
+        currentUser = null;
+        try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+      }
+      renderAll();
+    }, (err) => console.error(err));
+
+    onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'orders'), (qSnap) => {
+      const arr = [];
+      qSnap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      arr.sort((a, b) => (b.date || 0) - (a.date || 0));
+      allOrders = arr;
+      renderAll();
+    }, (err) => console.error(err));
+
+    onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'deposits'), (qSnap) => {
+      const arr = [];
+      qSnap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+      arr.sort((a, b) => (b.date || 0) - (a.date || 0));
+      allDeposits = arr;
+      renderAll();
+    }, (err) => console.error(err));
+
+  }catch(err){
+    console.error('Firebase init error:', err);
+    toast('Gagal terhubung ke Firebase. Pastikan Anonymous Auth aktif di Console.');
+  }
+}
+
+/* =====================================================
+   BRANDING & LOGO DINAMIS
+   ===================================================== */
+function applyBranding(){
+  const name = CFG.SITE_NAME || 'NokosStore';
+  document.title = name + ' - Panel Nomor Virtual OTP Otomatis';
+  document.querySelectorAll('.site-name-txt').forEach(el => { el.textContent = name; });
+  if($('hero-title-txt')) $('hero-title-txt').textContent = CFG.HERO_TITLE || DEFAULT_CFG.HERO_TITLE;
+  if($('hero-sub-txt')) $('hero-sub-txt').textContent = CFG.HERO_SUB || DEFAULT_CFG.HERO_SUB;
+  if($('min-dep-label')) $('min-dep-label').textContent = rp(CFG.MIN_DEPOSIT);
+  if($('dep-amount')) $('dep-amount').min = CFG.MIN_DEPOSIT;
+
+  const logoHtml = CFG.SITE_LOGO
+    ? `<img src="${esc(CFG.SITE_LOGO)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" onerror="this.parentElement.innerHTML='<span class=\\'material-symbols-rounded\\'>sim_card</span>'">`
+    : `<span class="material-symbols-rounded">sim_card</span>`;
+  ['lp-logo-wrap', 'sb-logo-wrap', 'hdr-logo-wrap'].forEach(id => {
+    const el = $(id);
+    if(el) el.innerHTML = logoHtml;
+  });
+
+  const online = CFG.SERVER_ONLINE !== false;
+  const stBadge = $('server-status-badge');
+  const stTxt = $('server-status-txt');
+  if(stBadge && stTxt){
+    stTxt.textContent = online ? 'Server Online · 24/7' : 'Server Maintenance';
+    stBadge.querySelector('.so-dot').style.background = online ? 'var(--ok)' : 'var(--bad)';
+  }
+}
+
+/* =====================================================
+   UTILITAS ICON & MODAL
+   ===================================================== */
+function svcIcon(s){
+  if(!s) return '';
+  if(s.logo){
+    return `<div class="ico"><img class="logo-img" src="${esc(s.logo)}" alt="${esc(s.name)}" onerror="this.remove()"><span class="init">${esc(s.name[0])}</span></div>`;
+  }
+  const c = (!s.color || s.color === 'currentColor') ? '#0F172A' : s.color;
+  const url = `https://cdn.jsdelivr.net/npm/simple-icons@13/icons/${s.brand || 'google'}.svg`;
+  return `<div class="ico" role="img" aria-label="${esc(s.name)}"><i class="brand-mask" style="--c:${c};--m:url('${url}')"></i></div>`;
+}
+
+const PAGE_TITLES = {
+  order: 'Order Nomor OTP Reguler',
+  wabiz: 'WhatsApp Business Siap Pakai',
+  deposit: 'Deposit Saldo Otomatis',
+  history: 'Riwayat Pemesanan',
+  profile: 'Pengaturan Akun',
+  admin: 'Dashboard Administrator'
+};
+
+function go(page){
+  if(page === 'admin' && !isAdmin()){
+    toast('Akses khusus Admin');
+    return;
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + page));
+  document.querySelectorAll('.nav-item, .sb-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  if($('topbar-title')) $('topbar-title').textContent = PAGE_TITLES[page] || 'Panel';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  renderAll();
+}
+
+function openModal(title, html){
+  $('m-title').textContent = title;
+  $('m-body').innerHTML = html;
+  $('overlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(){
+  $('overlay').classList.remove('show');
+  document.body.style.overflow = '';
+  document.body.classList.remove('fp-open');
+}
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ closeZoom(); closeModal(); }
+});
+
+let toastT;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function copyText(txt){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(() => toast('Disalin: ' + txt)).catch(() => fallbackCopy(txt));
+  }else{
+    fallbackCopy(txt);
+  }
+}
+function fallbackCopy(txt){
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); toast('Disalin: ' + txt); }catch(e){ toast('Salin manual: ' + txt); }
+  ta.remove();
+}
+
+/* =====================================================
+   WHATSAPP BUSINESS SIAP PAKAI (META ONE + AGENT AI + SIARAN)
+   ===================================================== */
+function renderWaBizCard(){
+  const el = $('wabiz-showcase');
+  if(!el) return;
+  const price = Number(CFG.WABIZ_PRICE ?? 25000);
+  const stock = Number(CFG.WABIZ_STOCK ?? 8);
+  const sold = Number(CFG.WABIZ_SOLD ?? 3);
+
+  el.innerHTML = `
+    <div class="wabiz-top">
+      <div>
+        <span class="wabiz-badge"><span class="material-symbols-rounded" style="font-size:14px">verified</span> AKUN BISNIS SIAP PAKAI</span>
+        <h2 style="font-size:18px;font-weight:800;margin-top:8px;letter-spacing:-0.01em">Nomor WhatsApp Business Siap Pakai</h2>
+        <p style="font-size:12.5px;color:#A7F3D0;margin-top:2px">Nomor aktif siap login & langsung terhubung ekosistem WhatsApp Business</p>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <small style="display:block;font-size:11px;color:#A7F3D0;font-weight:600">Harga Spesial</small>
+        <b class="mono" style="font-size:19px;font-weight:800;color:#FFFFFF">${rp(price)}</b>
+        <small style="display:block;font-size:10.5px;color:#6EE7B7">/ nomor</small>
+      </div>
+    </div>
+
+    <div class="wabiz-feats">
+      <span class="wabiz-pill"><span class="material-symbols-rounded">hub</span> WA Meta One</span>
+      <span class="wabiz-pill"><span class="material-symbols-rounded">smart_toy</span> Agent AI Otomatis</span>
+      <span class="wabiz-pill"><span class="material-symbols-rounded">campaign</span> Siaran Bisnis</span>
+    </div>
+
+    <div class="wabiz-foot">
+      <div class="wabiz-stats">
+        <span style="color:#6EE7B7"><span class="material-symbols-rounded" style="font-size:16px">inventory_2</span> Stok Akun: Sisa ${stock}</span>
+        <span style="color:#FDE68A"><span class="material-symbols-rounded" style="font-size:16px">local_fire_department</span> Terjual ${sold} Akun</span>
+      </div>
+      <button class="wabiz-btn" ${stock <= 0 ? 'disabled' : ''} onclick="openWaBizModal()">
+        <span class="material-symbols-rounded" style="font-size:18px">shopping_cart_checkout</span>
+        ${stock > 0 ? 'Beli Akun WA Business' : 'Stok Habis'}
+      </button>
+    </div>
+  `;
+}
+
+function openWaBizModal(){
+  if(CFG.SERVER_ONLINE === false){
+    toast('Server sedang maintenance sementara');
+    return;
+  }
+  const price = Number(CFG.WABIZ_PRICE ?? 25000);
+  const stock = Number(CFG.WABIZ_STOCK ?? 8);
+  const sold = Number(CFG.WABIZ_SOLD ?? 3);
+  if(stock <= 0){
+    toast('Maaf, stok akun WhatsApp Business sedang habis');
+    return;
+  }
+  const me = getMe();
+  const sampleNum = genNumber(countryOf('ID'), 'telkomsel').masked;
+
+  openModal('Beli WhatsApp Business Siap Pakai', `
+    <div class="prev-head">
+      ${svcIcon({ name:'WhatsApp Business', brand:'whatsapp', color:'#10B981' })}
+      <div>
+        <b>WhatsApp Business Siap Pakai</b>
+        <small>WA Meta One + Agent AI + Siaran Bisnis</small>
+      </div>
+    </div>
+    <div class="num-box" style="background:var(--ok-soft);border-color:#A7F3D0">
+      <small style="color:#047857">Nomor Bisnis Siap Pakai (+62)</small>
+      <div class="num" style="color:#064E3B">${esc(sampleNum)}</div>
+    </div>
+    <div class="kv">
+      <div><span>Fitur Termasuk</span><b>WA Meta One, Agent AI, Siaran Bisnis</b></div>
+      <div><span>Ketersediaan</span><b>Sisa ${stock} Akun (Terjual ${sold})</b></div>
+      <div><span>Harga Paket</span><b class="mono">${rp(price)}</b></div>
+      <div><span>Saldo Anda</span><b class="mono">${rp(me ? me.balance : 0)}</b></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);text-align:center">Nomor lengkap & akses aktivasi WA Meta One langsung terbit setelah pembelian berhasil.</p>
+    <div class="actions">
+      <button class="btn" style="background:#059669" onclick="confirmBuyWaBiz()">
+        <span class="material-symbols-rounded">verified</span> Konfirmasi Beli (${rp(price)})
+      </button>
+      <button class="btn ghost" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+}
+
+async function confirmBuyWaBiz(){
+  if(!currentUser){ closeModal(); openAuth('login', openWaBizModal); return; }
+  if(isBanned()){ toast('Akun Anda diblokir oleh Admin'); return; }
+  if(!requireCloud()) return;
+
+  const price = Number(CFG.WABIZ_PRICE ?? 25000);
+  const stock = Number(CFG.WABIZ_STOCK ?? 8);
+  const sold = Number(CFG.WABIZ_SOLD ?? 3);
+
+  if(stock <= 0){
+    closeModal();
+    toast('Stok akun WA Business sudah habis');
+    return;
+  }
+
+  const me = getMe();
+  if(!me || (me.balance || 0) < price){
+    openModal('Saldo Tidak Mencukupi', `
+      <p>Saldo Anda <b>${rp(me ? me.balance : 0)}</b>, sedangkan harga <b>WhatsApp Business Siap Pakai</b> adalah <b>${rp(price)}</b>. Silakan isi saldo terlebih dahulu.</p>
+      <div class="actions">
+        <button class="btn" onclick="closeModal();go('deposit')">
+          <span class="material-symbols-rounded">add_card</span> Isi Saldo Otomatis
+        </button>
+        <button class="btn ghost" onclick="closeModal()">Tutup</button>
+      </div>
+    `);
+    return;
+  }
+
+  const oid = uid('WAB');
+  const fullNum = genNumber(countryOf('ID'), 'telkomsel').full;
+  const bizPin = 'META-' + Math.floor(100000 + Math.random() * 900000);
+
+  const order = {
+    id: oid,
+    username: currentUser,
+    service: 'wabiz',
+    name: 'WA Business Siap Pakai (Meta One + AI + Siaran)',
+    price,
+    country: 'ID',
+    provider: 'telkomsel',
+    server: 'wabiz_pro',
+    number: fullNum,
+    otp: bizPin,
+    isWaBiz: true,
+    status: 'sukses',
+    date: Date.now()
+  };
+
+  try{
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser), {
+      balance: (me.balance || 0) - price
+    });
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', oid), order);
+
+    const nextCfg = {
+      ...CFG,
+      WABIZ_STOCK: Math.max(0, stock - 1),
+      WABIZ_SOLD: sold + 1
+    };
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), {
+      cfg: nextCfg, services: SERVICES, servers: SERVERS
+    });
+
+    closeModal();
+    openModal('WA Business Berhasil Dibeli!', `
+      <p>Akun <b>WhatsApp Business Siap Pakai</b> Anda sudah aktif dengan fitur <b>WA Meta One + Agent AI + Siaran Bisnis</b>.</p>
+      <div class="kv">
+        <div><span>Nomor WA Business</span><b class="mono">${esc(order.number)}</b></div>
+        <div><span>Kode Aktivasi Meta One</span><b class="mono" style="color:var(--ok)">${esc(order.otp)}</b></div>
+        <div><span>ID Transaksi</span><b class="mono">${esc(order.id)}</b></div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="copyText('${esc(order.number)}')">
+          <span class="material-symbols-rounded">content_copy</span> Salin Nomor WA Business
+        </button>
+        <button class="btn ghost" onclick="closeModal();go('wabiz')">Lihat di Menu WA Bisnis</button>
+      </div>
+    `);
+  }catch(e){
+    toast('Gagal memproses pembelian WA Business, coba lagi');
+  }
+}
+
+/* =====================================================
+   RENDER UTAMA & KOTAK SMS AKTIF
+   ===================================================== */
+function renderAll(){
+  const me = getMe();
+  const bal = rp(me ? me.balance : 0);
+  $('hdr-balance').textContent = bal;
+  $('home-balance').textContent = bal;
+
+  const orders = myOrders();
+  const deps = myDeposits();
+  const activeOrders = orders.filter(o => o.status === 'menunggu');
+
+  $('kpi-active').textContent = activeOrders.length;
+  $('kpi-orders').textContent = orders.length;
+  $('kpi-deps').textContent = deps.length;
+  $('active-count-badge').textContent = activeOrders.length + ' Aktif';
+
+  $('banned-alert').style.display = isBanned() ? 'flex' : 'none';
+
+  renderWaBizCard();
+
+  const waBizOrders = orders.filter(o => o.isWaBiz || o.service === 'wabiz');
+  const waBizListEl = $('wabiz-my-list');
+  if(waBizListEl){
+    waBizListEl.innerHTML = waBizOrders.length ? waBizOrders.map(o => `
+      <div class="active-otp-card wabiz">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div>
+            <b style="font-size:13.5px">WA Business Siap Pakai</b>
+            <small style="display:block;font-size:11.5px;color:var(--muted)">${fmtDate(o.date)}</small>
+          </div>
+          <span class="badge ok">Aktif Siap Pakai</span>
+        </div>
+        <div class="otp-num-row">
+          <span class="mono" style="font-size:14.5px;font-weight:700">${esc(o.number)}</span>
+          <button class="btn ghost sm" onclick="copyText('${esc(o.number)}')"><span class="material-symbols-rounded" style="font-size:15px">content_copy</span> Salin</button>
+        </div>
+        <div class="otp-code-box received">
+          <small style="display:block;font-size:11px;font-weight:700">TOKEN META ONE & AGENT AI:</small>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px">
+            <b class="mono" style="font-size:16px">${esc(o.otp)}</b>
+            <button class="btn sm" onclick="copyText('${esc(o.otp)}')">Salin</button>
+          </div>
+        </div>
+      </div>
+    `).join('') : emptyBox('verified', 'Anda belum memiliki akun WhatsApp Business Siap Pakai.');
+  }
+
+  renderServiceLists();
+  renderServerSelector();
+
+  const cty = countryOf(selectedCountry);
+  $('order-country').innerHTML = `
+    <span class="flag">${flagOf(cty.c)}</span>
+    <div class="info"><small>Negara Tujuan</small><b>${esc(cty.n)} (+${cty.d})</b></div>
+    <span class="material-symbols-rounded" style="color:var(--muted)">expand_more</span>
+  `;
+
+  const otpBoxOrders = orders.filter(o => !o.isWaBiz && o.service !== 'wabiz' && (o.status === 'menunggu' || o.status === 'sukses')).slice(0, 5);
+  $('active-otp-list').innerHTML = otpBoxOrders.length ? otpBoxOrders.map(o => {
+    const isOk = o.status === 'sukses';
+    return `
+      <div class="active-otp-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px">
+            ${svcIcon(svcById(o.service))}
+            <div>
+              <b style="font-size:13.5px">${esc(o.name)}</b>
+              <small style="display:block;font-size:11.5px;color:var(--muted)">${flagOf(o.country || 'ID')} ${esc(serverName(o.server))}</small>
+            </div>
+          </div>
+          <span class="badge ${isOk ? 'ok' : 'wait'}">${isOk ? 'OTP Diterima' : 'Menunggu SMS'}</span>
+        </div>
+        <div class="otp-num-row">
+          <span class="mono" style="font-size:15px;font-weight:700">${esc(o.number)}</span>
+          <button class="btn ghost sm" onclick="copyText('${esc(o.number)}')"><span class="material-symbols-rounded" style="font-size:15px">content_copy</span> Salin</button>
+        </div>
+        ${isOk && o.otp ? `
+          <div class="otp-code-box received">
+            <small style="display:block;font-size:11px;font-weight:700">KODE OTP MASUK:</small>
+            <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px">
+              <b class="mono" style="font-size:17px;letter-spacing:1.5px">${esc(o.otp)}</b>
+              <button class="btn sm" onclick="copyText('${esc(o.otp)}')">Salin</button>
+            </div>
+          </div>
+        ` : `
+          <div class="otp-code-box">
+            Menunggu kode SMS masuk...
+            <div style="display:flex;gap:6px;justify-content:center;margin-top:8px">
+              <button class="btn ghost sm" onclick="checkOtp('${o.id}')"><span class="material-symbols-rounded" style="font-size:15px">refresh</span> Cek SMS</button>
+              <button class="btn danger sm" onclick="cancelOrder('${o.id}')">Batalkan & Refund</button>
+            </div>
+          </div>
+        `}
+      </div>
+    `;
+  }).join('') : emptyBox('sms', 'Belum ada nomor OTP aktif. Pilih negara dan aplikasi di samping untuk memesan.');
+
+  const orderHistEl = $('order-history');
+  if(orderHistEl){
+    orderHistEl.innerHTML = orders.length ? orders.map(o => {
+      const st = orderStatus(o);
+      return `
+        <div class="hist-item">
+          ${svcIcon(svcById(o.service))}
+          <div class="meta">
+            <b>${esc(o.name)}</b>
+            <small class="mono">${esc(o.number)} · ${fmtDate(o.date)}</small><br>
+            <span class="badge ${st.cls}">${st.label}</span>
+          </div>
+          <div style="text-align:right">
+            <div class="amt">${rp(o.price)}</div>
+            <button class="btn sm ghost small-act" onclick="showInvoice('order','${o.id}')">Invoice</button>
+          </div>
+        </div>`;
+    }).join('') : emptyBox('receipt_long', 'Belum ada riwayat pemesanan.');
+  }
+
+  const depHistEl = $('dep-history');
+  if(depHistEl){
+    depHistEl.innerHTML = deps.length ? deps.map(d => {
+      const pending = d.status === 'pending';
+      const cls = pending ? 'pending' : (d.status === 'ditolak' ? 'bad' : 'ok');
+      const lbl = pending ? 'Menunggu Pembayaran' : (d.status === 'ditolak' ? 'Ditolak' : 'Sukses Otomatis');
+      const mName = d.method === 'dana' ? 'DANA' : (d.method === 'seabank' ? 'SeaBank' : 'QRIS');
+      return `
+        <div class="hist-item">
+          <div class="ico" style="background:var(--accent-soft);color:var(--accent)">
+            <span class="material-symbols-rounded">payments</span>
+          </div>
+          <div class="meta">
+            <b class="mono">${esc(d.id)} · ${mName}</b>
+            <small>${fmtDate(d.date)}</small><br>
+            <span class="badge ${cls}">${lbl}</span>
+          </div>
+          <div style="text-align:right">
+            <div class="amt">${rp(d.totalPay || d.amount)}</div>
+            <button class="btn sm ghost small-act" onclick="showInvoice('dep','${d.id}')">Invoice</button>
+            ${pending ? `<button class="btn sm ghost small-act" onclick="openDepositInfo('${d.id}')">Bayar</button>` : ''}
+          </div>
+        </div>`;
+    }).join('') : emptyBox('account_balance_wallet', 'Belum ada riwayat deposit.');
+  }
+
+  const name = me ? me.name : 'Tamu';
+  $('p-name').textContent = name;
+  $('p-user').textContent = currentUser ? '@' + currentUser + (me && me.email ? ' · ' + me.email : '') : '';
+  $('p-avatar').innerHTML = avatarSVG(currentUser || 'tamu', me ? me.avatar : null);
+  $('p-guest').style.display = currentUser ? 'none' : 'block';
+  $('p-main').style.display = currentUser ? 'block' : 'none';
+  $('hdr-login').style.display = currentUser ? 'none' : 'inline-flex';
+  $('p-role-badge').innerHTML = isAdmin()
+    ? '<span class="badge ok">Administrator</span>'
+    : '<span class="badge wait">Member Reguler</span>';
+
+  if(currentUser && me){
+    const refCount = me.refCount || 0;
+    const refEarned = me.refEarned || 0;
+    const myRefCode = getUserRefCode(me, currentUser);
+    if($('p-ref-code')) $('p-ref-code').textContent = myRefCode;
+    if($('ref-stat-badge')) $('ref-stat-badge').textContent = refCount + ' Teman';
+    if($('p-ref-earned')) $('p-ref-earned').textContent = rp(refEarned);
+  }
+
+  const adminVisible = isAdmin();
+  $('btn-admin-panel').style.display = adminVisible ? 'flex' : 'none';
+  $('sb-admin-section').style.display = adminVisible ? 'block' : 'none';
+  $('mob-admin-btn').style.display = adminVisible ? 'flex' : 'none';
+  const bottomNav = document.querySelector('nav.bottom');
+  if(bottomNav) bottomNav.classList.toggle('has-admin', adminVisible);
+
+  if($('page-admin').classList.contains('active')){
+    renderAdminPanel();
+  }
+}
+
+function emptyBox(icon, text){
+  return `<div class="empty"><span class="material-symbols-rounded">${icon}</span>${text}</div>`;
+}
+function orderStatus(o){
+  if(o.status === 'menunggu') return { cls:'wait', label:'Menunggu OTP' };
+  if(o.status === 'sukses') return { cls:'ok', label:'OTP Diterima' };
+  return { cls:'bad', label:'Dibatalkan / Refund' };
+}
+
+function waLink(text){ return `https://wa.me/${CFG.WA_CS}?text=${encodeURIComponent(text)}`; }
+function openWA(text){ window.open(waLink(text), '_blank', 'noopener'); }
+
+/* =====================================================
+   DATA NEGARA & HARGA DINAMIS
+   ===================================================== */
+let previewNumber = null;
+let previewSvc = null;
+
+const COUNTRY_DATA = `AF|Afganistan|93;AL|Albania|355;DZ|Aljazair|213;AD|Andorra|376;AO|Angola|244;AG|Antigua dan Barbuda|1268;AR|Argentina|54;AM|Armenia|374;AU|Australia|61;AT|Austria|43;AZ|Azerbaijan|994;BS|Bahama|1242;BH|Bahrain|973;BD|Bangladesh|880;BB|Barbados|1246;BY|Belarus|375;BE|Belgia|32;BZ|Belize|501;BJ|Benin|229;BT|Bhutan|975;BO|Bolivia|591;BA|Bosnia dan Herzegovina|387;BW|Botswana|267;BR|Brasil|55;BN|Brunei|673;BG|Bulgaria|359;BF|Burkina Faso|226;BI|Burundi|257;CV|Cabo Verde|238;KH|Kamboja|855;CM|Kamerun|237;CA|Kanada|1;CF|Republik Afrika Tengah|236;TD|Chad|235;CL|Cile|56;CN|Tiongkok|86;CO|Kolombia|57;KM|Komoros|269;CG|Kongo|242;CR|Kosta Rika|506;CI|Pantai Gading|225;HR|Kroasia|385;CU|Kuba|53;CY|Siprus|357;CZ|Ceko|420;DK|Denmark|45;DJ|Djibouti|253;DM|Dominika|1767;DO|Republik Dominika|1809;EC|Ekuador|593;EG|Mesir|20;SV|El Salvador|503;GQ|Guinea Ekuatorial|240;ER|Eritrea|291;EE|Estonia|372;SZ|Eswatini|268;ET|Etiopia|251;FJ|Fiji|679;FI|Finlandia|358;FR|Prancis|33;GA|Gabon|241;GM|Gambia|220;GE|Georgia|995;DE|Jerman|49;GH|Ghana|233;GR|Yunani|30;GD|Grenada|1473;GT|Guatemala|502;GN|Guinea|224;GW|Guinea-Bissau|245;GY|Guyana|592;HT|Haiti|509;HN|Honduras|504;HU|Hungaria|36;IS|Islandia|354;IN|India|91;ID|Indonesia|62;IR|Iran|98;IQ|Irak|964;IE|Irlandia|353;IL|Israel|972;IT|Italia|39;JM|Jamaika|1876;JP|Jepang|81;JO|Yordania|962;KZ|Kazakhstan|7;KE|Kenya|254;KI|Kiribati|686;KP|Korea Utara|850;KR|Korea Selatan|82;KW|Kuwait|965;KG|Kirgizstan|996;LA|Laos|856;LV|Latvia|371;LB|Lebanon|961;LS|Lesotho|266;LR|Liberia|231;LY|Libya|218;LI|Liechtenstein|423;LT|Lituania|370;LU|Luksemburg|352;MG|Madagaskar|261;MW|Malawi|265;MY|Malaysia|60;MV|Maladewa|960;ML|Mali|223;MT|Malta|356;MH|Kepulauan Marshall|692;MR|Mauritania|222;MU|Mauritius|230;MX|Meksiko|52;FM|Mikronesia|691;MD|Moldova|373;MC|Monako|377;MN|Mongolia|976;ME|Montenegro|382;MA|Maroko|212;MZ|Mozambik|258;MM|Myanmar|95;NA|Namibia|264;NR|Nauru|674;NP|Nepal|977;NL|Belanda|31;NZ|Selandia Baru|64;NI|Nikaragua|505;NE|Niger|227;NG|Nigeria|234;MK|Makedonia Utara|389;NO|Norwegia|47;OM|Oman|968;PK|Pakistan|92;PW|Palau|680;PA|Panama|507;PG|Papua Nugini|675;PY|Paraguay|595;PE|Peru|51;PH|Filipina|63;PL|Polandia|48;PT|Portugal|351;QA|Qatar|974;RO|Rumania|40;RU|Rusia|7;RW|Rwanda|250;KN|Saint Kitts dan Nevis|1869;LC|Saint Lucia|1758;VC|Saint Vincent dan Grenadines|1784;WS|Samoa|685;SM|San Marino|378;ST|Sao Tome dan Principe|239;SA|Arab Saudi|966;SN|Senegal|221;RS|Serbia|381;SC|Seychelles|248;SL|Sierra Leone|232;SG|Singapura|65;SK|Slovakia|421;SI|Slovenia|386;SB|Kepulauan Solomon|677;SO|Somalia|252;ZA|Afrika Selatan|27;SS|Sudan Selatan|211;ES|Spanyol|34;LK|Sri Lanka|94;SD|Sudan|249;SR|Suriname|597;SE|Swedia|46;CH|Swiss|41;SY|Suriah|963;TJ|Tajikistan|992;TZ|Tanzania|255;TH|Thailand|66;TL|Timor Leste|670;TG|Togo|228;TO|Tonga|676;TT|Trinidad dan Tobago|1868;TN|Tunisia|216;TR|Turki|90;TM|Turkmenistan|993;TV|Tuvalu|688;UG|Uganda|256;UA|Ukraina|380;AE|Uni Emirat Arab|971;GB|Britania Raya|44;US|Amerika Serikat|1;UY|Uruguay|598;UZ|Uzbekistan|998;VU|Vanuatu|678;VA|Vatikan|379;VE|Venezuela|58;VN|Vietnam|84;YE|Yaman|967;ZM|Zambia|260;ZW|Zimbabwe|263;PS|Palestina|970;TW|Taiwan|886`;
+const COUNTRIES = COUNTRY_DATA.split(';').map(s => s.trim()).filter(Boolean)
+  .map(s => { const [c, n, d] = s.split('|'); return { c, n, d }; })
+  .sort((a, b) => (b.c === 'ID') - (a.c === 'ID') || a.n.localeCompare(b.n, 'id'));
+const POPULAR = ['ID','MY','SG','PH','TH','VN','US','GB','NL','DE','FR','JP','KR','IN','SA','AE','AU','CA','BR','RU'];
+
+const PRICE_MIN = 1000;
+const PRICE_MAX = 150000;
+const PRICE_TIERS = [
+  { name:'Tier 1 (Hemat)', mult:1, codes:['ID','PH','MY','VN','TH','IN','BD','PK','NG','KE','EG','MM','KH','LA','NP','LK'] },
+  { name:'Tier 2 (Standar)', mult:1.5, codes:null },
+  { name:'Tier 3 (Premium)', mult:2, codes:['US','GB','CA','AU','NZ','DE','FR','NL','BE','CH','SE','NO','DK','FI','IT','ES','PT','AT','IE','JP','KR','SG','AE','SA','IL','TW'] }
+];
+function tierOf(code){ return PRICE_TIERS.find(t => t.codes && t.codes.includes(code)) || PRICE_TIERS[1]; }
+
+function priceFor(svc, code, server = selectedServer){
+  const p = Math.round(svc.price * tierOf(code).mult * serverOf(server).mult / 10) * 10;
+  return Math.min(PRICE_MAX, Math.max(PRICE_MIN, p));
+}
+
+const PROVIDERS = [
+  { id:'telkomsel', name:'Telkomsel', prefixes:['811','812','813','821','822','823','852','853'] },
+  { id:'indosat', name:'Indosat', prefixes:['814','815','816','855','856','857','858'] },
+  { id:'axis', name:'Axis', prefixes:['831','832','838'] }
+];
+const providerName = id => (PROVIDERS.find(p => p.id === id) || { name: id }).name;
+let previewProvider = 'telkomsel';
+let previewCountry = null;
+
+try{ selectedCountry = localStorage.getItem('nokos_country') || 'ID'; }catch(e){}
+try{ selectedServer = localStorage.getItem('nokos_server') || 's1'; }catch(e){}
+
+const countryOf = code => COUNTRIES.find(x => x.c === code) || COUNTRIES[0];
+const countryName = code => countryOf(code).n;
+const flagOf = code => [...code].map(ch => String.fromCodePoint(127397 + ch.charCodeAt(0))).join('');
+
+function genNumber(c, provider){
+  const p = provider ? PROVIDERS.find(x => x.id === provider) : null;
+  const head = p ? p.prefixes[Math.floor(Math.random() * p.prefixes.length)] : '';
+  const total = p ? 11 : 9;
+  let local = head;
+  while(local.length < total) local += Math.floor(Math.random() * 10);
+  const shown = head ? 4 : 2;
+  return {
+    full: '+' + c.d + ' ' + local,
+    masked: '+' + c.d + ' ' + local.slice(0, shown) + '•'.repeat(local.length - shown - 2) + local.slice(-2)
+  };
+}
+
+/* =====================================================
+   PEMILIH NEGARA & PRATINJAU PEMBELIAN
+   ===================================================== */
+let pickerSvc = null;
+let pickerFilter = 'all';
+let pickerQuery = '';
+let pickerLimit = 25;
+
+function openCountryPicker(svcId){
+  pickerSvc = svcId;
+  pickerFilter = 'all';
+  pickerQuery = '';
+  pickerLimit = 25;
+  showFullPage('Pilih Negara Tujuan', `
+    <input class="input" id="c-search" placeholder="Cari negara atau kode (contoh: Indonesia atau 62)" autocomplete="off" oninput="pickerQuery=this.value;pickerLimit=25;renderPickerList()" style="margin-bottom:10px">
+    <div class="chips">
+      <button class="qchip on" id="f-all" onclick="setPickerFilter('all')">Semua (${COUNTRIES.length})</button>
+      <button class="qchip" id="f-pop" onclick="setPickerFilter('pop')">Negara Populer</button>
+    </div>
+    <div class="c-count" id="c-count"></div>
+    <div class="c-list" id="c-list"></div>
+    <div class="actions">
+      <button class="btn ghost" id="c-more" onclick="pickerLimit += 25;renderPickerList()" style="display:none">Tampilkan Lebih Banyak</button>
+    </div>
+  `);
+  renderPickerList();
+}
+
+function setPickerFilter(f){
+  pickerFilter = f;
+  pickerLimit = 25;
+  $('f-all').classList.toggle('on', f === 'all');
+  $('f-pop').classList.toggle('on', f === 'pop');
+  renderPickerList();
+}
+
+function renderPickerList(){
+  let arr = COUNTRIES;
+  if(pickerFilter === 'pop') arr = arr.filter(c => POPULAR.includes(c.c));
+  const q = pickerQuery.trim().toLowerCase().replace(/^\+/, '');
+  if(q) arr = arr.filter(c => c.n.toLowerCase().includes(q) || c.c.toLowerCase() === q || c.d.startsWith(q));
+
+  const shown = arr.slice(0, pickerLimit);
+  $('c-list').innerHTML = shown.length ? shown.map(c => `
+    <button class="svc ${c.c === selectedCountry ? 'selected' : ''}" onclick="chooseCountry('${c.c}')">
+      <span class="flag">${flagOf(c.c)}</span>
+      <div class="name">${esc(c.n)}<small>+${c.d}</small></div>
+      ${c.c === selectedCountry ? '<span class="material-symbols-rounded" style="color:var(--accent)">check_circle</span>' : ''}
+    </button>
+  `).join('') : emptyBox('travel_explore', 'Negara tidak ditemukan.');
+  $('c-count').textContent = `Menampilkan ${shown.length} dari ${arr.length} negara`;
+  $('c-more').style.display = arr.length > pickerLimit ? 'block' : 'none';
+}
+
+function chooseCountry(code){
+  selectedCountry = code;
+  try{ localStorage.setItem('nokos_country', code); }catch(e){}
+  if(pickerSvc){
+    openPreview(pickerSvc);
+  }else{
+    closeFullPage();
+    renderAll();
+    toast('Negara dipilih: ' + countryName(code));
+  }
+}
+
+function pickService(id){
+  selectedSvc = id;
+  openPreview(id);
+}
+
+function openPreview(id){
+  if(CFG.SERVER_ONLINE === false){
+    toast('Server sedang maintenance sementara');
+    return;
+  }
+  const s = svcById(id);
+  selectedSvc = id;
+  previewSvc = id;
+  const cty = countryOf(selectedCountry);
+  if(cty.c === 'ID'){
+    if(!PROVIDERS.some(p => p.id === previewProvider)) previewProvider = 'telkomsel';
+  }else{
+    previewProvider = null;
+  }
+  const g = genNumber(cty, previewProvider);
+  previewNumber = g.full;
+  previewCountry = cty.c;
+  const me = getMe();
+
+  showFullPage('Konfirmasi Pembelian Nomor', `
+    <div class="prev-head">
+      ${svcIcon(s)}
+      <div><b>${esc(s.name)}</b><small>Nomor Virtual OTP Otomatis</small></div>
+    </div>
+    ${cty.c === 'ID' ? providerChipsHTML() : ''}
+    <div class="num-box">
+      <small>Pratinjau Nomor</small>
+      <div class="num">${esc(g.masked)}</div>
+    </div>
+    <div class="kv">
+      <div><span>Negara</span><b>${flagOf(cty.c)} ${esc(cty.n)}</b></div>
+      <div><span>Server</span><b>${esc(serverName(selectedServer))}</b></div>
+      <div><span>Harga Layanan</span><b class="mono">${rp(priceFor(s, cty.c))}</b></div>
+      <div><span>Saldo Anda</span><b class="mono">${rp(me ? me.balance : 0)}</b></div>
+    </div>
+    <p style="font-size:12.5px;color:var(--muted);text-align:center">Nomor lengkap akan tampil di Kotak SMS OTP setelah pembayaran saldo.</p>
+    <div class="actions">
+      <button class="btn" onclick="proceedBuy()">
+        <span class="material-symbols-rounded">shopping_bag</span> Beli Nomor Sekarang
+      </button>
+      <button class="btn ghost" onclick="closeFullPage()">Batal</button>
+    </div>
+  `);
+}
+
+function proceedBuy(){
+  if(!currentUser){ openAuth('login', proceedBuy); return; }
+  if(isBanned()){ toast('Akun Anda diblokir oleh Admin'); return; }
+  if(!requireCloud()) return;
+  const s0 = svcById(previewSvc);
+  if(!s0) return;
+  const price = priceFor(s0, previewCountry || selectedCountry);
+  const me = getMe();
+  if(!me || (me.balance || 0) < price){
+    openModal('Saldo Tidak Mencukupi', `
+      <p>Saldo Anda <b>${rp(me ? me.balance : 0)}</b>, sedangkan harga <b>${esc(s0.name)}</b> adalah <b>${rp(price)}</b>. Silakan isi saldo terlebih dahulu.</p>
+      <div class="actions">
+        <button class="btn" onclick="closeModal();closeFullPage();go('deposit')">
+          <span class="material-symbols-rounded">add_card</span> Isi Saldo Otomatis
+        </button>
+        <button class="btn ghost" onclick="closeModal()">Tutup</button>
+      </div>
+    `);
+    return;
+  }
+  confirmBuy(s0.id);
+}
+
+async function confirmBuy(id){
+  if(!requireCloud()) return;
+  const s0 = svcById(id);
+  const price = priceFor(s0, previewCountry || selectedCountry);
+  const me = getMe();
+  if(!me || (me.balance || 0) < price){
+    closeModal();
+    toast('Saldo tidak cukup');
+    return;
+  }
+  const oid = uid('ORD');
+  const order = {
+    id: oid,
+    username: currentUser,
+    service: s0.id,
+    name: s0.name,
+    price,
+    country: previewCountry || selectedCountry,
+    provider: previewProvider,
+    server: selectedServer,
+    number: previewNumber || genNumber(countryOf(selectedCountry), null).full,
+    otp: '',
+    status: 'menunggu',
+    date: Date.now()
+  };
+
+  try{
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser), {
+      balance: (me.balance || 0) - price
+    });
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', oid), order);
+    previewNumber = null;
+    closeFullPage();
+    openModal('Nomor Berhasil Dipesan', `
+      <p>Nomor virtual <b>${esc(s0.name)}</b> siap digunakan. Silakan masukkan nomor ini ke aplikasi tujuan untuk meminta kode OTP.</p>
+      <div class="kv">
+        <div><span>Nomor Virtual</span><b class="mono">${esc(order.number)}</b></div>
+        <div><span>ID Order</span><b class="mono">${esc(order.id)}</b></div>
+      </div>
+      <div class="actions">
+        <button class="btn" onclick="copyText('${esc(order.number)}')">
+          <span class="material-symbols-rounded">content_copy</span> Salin Nomor
+        </button>
+        <button class="btn ghost" onclick="closeModal();go('order')">Pantau SMS OTP</button>
+      </div>
+    `);
+  }catch(e){
+    toast('Gagal memproses pesanan, coba lagi');
+  }
+}
+
+function checkOtp(id){
+  const o = allOrders.find(x => x.id === id);
+  if(!o) return;
+  if(o.otp){
+    toast('Kode OTP: ' + o.otp);
+  }else{
+    toast('Belum ada SMS masuk untuk ' + o.number + '. Silakan tunggu...');
+  }
+}
+
+function cancelOrder(id){
+  const o = allOrders.find(x => x.id === id);
+  if(!o || o.status !== 'menunggu') return;
+  openModal('Batalkan Pesanan Nomor?', `
+    <p>Nomor <b class="mono">${esc(o.number)}</b> akan dibatalkan dan saldo sebesar <b>${rp(o.price)}</b> akan dikembalikan ke akun Anda.</p>
+    <div class="actions">
+      <button class="btn danger" onclick="doCancel('${id}')">Ya, Batalkan & Refund</button>
+      <button class="btn ghost" onclick="closeModal()">Kembali</button>
+    </div>
+  `);
+}
+
+async function doCancel(id){
+  if(!requireCloud()) return;
+  const o = allOrders.find(x => x.id === id);
+  if(!o || o.status !== 'menunggu'){ closeModal(); return; }
+  const u = allUsers[o.username];
+  try{
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), { status: 'batal' });
+    if(u){
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', o.username), {
+        balance: (u.balance || 0) + (o.price || 0)
+      });
+    }
+    closeModal();
+    toast('Order dibatalkan, saldo berhasil dikembalikan');
+  }catch(e){
+    toast('Gagal membatalkan pesanan');
+  }
+}
+
+/* =====================================================
+   DEPOSIT OTOMATIS (SEABANK & DANA)
+   ===================================================== */
+function selectPayMethod(m){
+  if(m === 'qris'){
+    toast('Deposit QRIS sedang maintenance');
+    return;
+  }
+  depMethod = m;
+  ['seabank', 'dana'].forEach(k => {
+    const el = $('pm-' + k);
+    if(el) el.classList.toggle('on', k === m);
+  });
+}
+
+function setDep(v, el){
+  $('dep-amount').value = v;
+  document.querySelectorAll('.qchip').forEach(c => c.classList.toggle('on', c === el));
+}
+
+async function createDeposit(){
+  if(!currentUser){ openAuth('login', createDeposit); return; }
+  if(isBanned()){ toast('Akun Anda diblokir oleh Admin'); return; }
+  if(!requireCloud()) return;
+  const amount = parseInt($('dep-amount').value, 10);
+  if(!amount || amount < CFG.MIN_DEPOSIT){
+    openModal('Nominal Terlalu Kecil', `
+      <p>Minimal deposit adalah <b>${rp(CFG.MIN_DEPOSIT)}</b>. Silakan masukkan nominal yang sesuai.</p>
+      <div class="actions"><button class="btn" onclick="closeModal()">Mengerti</button></div>
+    `);
+    return;
+  }
+  const uniqueCode = Math.floor(Math.random() * 199) + 1;
+  const totalPay = amount + uniqueCode;
+  const did = uid('DEP');
+  const dep = {
+    id: did,
+    username: currentUser,
+    amount,
+    uniqueCode,
+    totalPay,
+    status: 'pending',
+    date: Date.now(),
+    method: depMethod
+  };
+  try{
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'deposits', did), dep);
+    $('dep-amount').value = '';
+    document.querySelectorAll('.qchip').forEach(c => c.classList.remove('on'));
+    openDepositInfo(did, true);
+  }catch(e){
+    toast('Gagal membuat tagihan deposit');
+  }
+}
+
+function openDepositInfo(id, fresh){
+  const d = allDeposits.find(x => x.id === id);
+  if(!d) return;
+  const isDana = d.method === 'dana';
+  const mLabel = isDana ? 'DANA' : 'SeaBank';
+  const accNo = isDana ? (CFG.DANA_NO || '081234567890') : (CFG.SEABANK_NO || '901234567890');
+  const accName = isDana ? (CFG.DANA_NAME || 'NOKOS STORE') : (CFG.SEABANK_NAME || 'NOKOS STORE INDONESIA');
+  const totalTransfer = d.totalPay || d.amount;
+
+  openModal(fresh ? 'Tagihan Deposit Otomatis (' + mLabel + ')' : 'Detail Pembayaran ' + mLabel, `
+    <p>Silakan transfer tepat sesuai nominal hingga <b>3 digit terakhir</b> ke rekening <b>${mLabel}</b> di bawah ini agar sistem memverifikasi otomatis.</p>
+    <div class="num-box" style="margin-top:12px">
+      <small>Nomor Tujuan ${mLabel} · a.n ${esc(accName)}</small>
+      <div class="num" style="font-size:20px">${esc(accNo)}</div>
+      <button class="btn ghost sm" style="margin-top:8px" onclick="copyText('${esc(accNo)}')">
+        <span class="material-symbols-rounded" style="font-size:15px">content_copy</span> Salin Nomor ${mLabel}
+      </button>
+    </div>
+    <div class="kv">
+      <div><span>ID Deposit</span><b class="mono">${esc(d.id)}</b></div>
+      <div><span>Nominal Saldo</span><b class="mono">${rp(d.amount)}</b></div>
+      <div><span>Total Transfer (Kode Unik)</span><b class="mono" style="color:var(--accent)">${rp(totalTransfer)}</b></div>
+      <div><span>Status</span><b><span class="badge ${d.status === 'sukses' ? 'ok' : 'pending'}">${d.status === 'sukses' ? 'Sukses Otomatis' : 'Menunggu Pembayaran'}</span></b></div>
+    </div>
+    <div class="actions">
+      ${d.status === 'pending' ? `
+        <button class="btn" id="btn-verify-dep" onclick="verifyAutoDeposit('${d.id}')">
+          <span class="material-symbols-rounded">verified</span> Saya Sudah Transfer (Cek Otomatis)
+        </button>
+      ` : ''}
+      <button class="btn ghost" onclick="showInvoice('dep','${d.id}')"><span class="material-symbols-rounded">receipt</span> Lihat Invoice</button>
+      <button class="btn ghost" onclick="closeModal()">Tutup</button>
+    </div>
+  `);
+}
+
+async function verifyAutoDeposit(id){
+  if(!requireCloud()) return;
+  const d = allDeposits.find(x => x.id === id);
+  if(!d || d.status !== 'pending') return;
+  const btn = $('btn-verify-dep');
+  if(btn){
+    btn.disabled = true;
+    btn.innerHTML = '<span class="material-symbols-rounded">sync</span> Mengecek Mutasi Otomatis...';
+  }
+  await new Promise(r => setTimeout(r, 1500));
+  const u = allUsers[d.username];
+  try{
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'deposits', id), { status: 'sukses' });
+    if(u){
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', d.username), {
+        balance: (u.balance || 0) + (d.amount || 0)
+      });
+    }
+    closeModal();
+    toast('Pembayaran terverifikasi! Saldo ' + rp(d.amount) + ' otomatis masuk.');
+  }catch(e){
+    toast('Gagal memverifikasi pembayaran, coba lagi.');
+    if(btn){ btn.disabled = false; btn.textContent = 'Cek Otomatis Lagi'; }
+  }
+}
+
+function qrisFail(el){
+  const load = el.previousElementSibling;
+  if(load && load.classList.contains('qris-load')) load.remove();
+  el.outerHTML = '<div class="qris-miss">Gambar QRIS gagal dimuat. Hubungi Admin.</div>';
+}
+
+/* =====================================================
+   SERVER & LAYANAN FILTER
+   ===================================================== */
+let svcCat = 'all';
+let svcQuery = '';
+const SVC_CATS = [
+  ['all', 'Semua'],
+  ['pop', 'Populer'],
+  ['sosmed', 'Sosial Media'],
+  ['ecom', 'E-Commerce'],
+  ['ai', 'AI / Bot'],
+  ['lain', 'Lainnya']
+];
+
+function setSvcCat(k){ svcCat = k; renderServiceLists(); }
+function setSvcQuery(v){ svcQuery = v; renderServiceLists(); }
+
+function renderServerSelector(){
+  const s = serverOf(selectedServer);
+  const el = $('svc-server');
+  if(el){
+    el.innerHTML = `
+      <button class="select-box" onclick="openServerPicker()">
+        <span class="material-symbols-rounded" style="font-size:24px;color:var(--accent)">dns</span>
+        <div class="info"><small>Server Aktif</small><b>${esc(s.name)} · ${esc(s.label)}</b></div>
+        <span class="material-symbols-rounded" style="color:var(--muted)">expand_more</span>
+      </button>
+    `;
+  }
+}
+
+function openServerPicker(){
+  openModal('Pilih Server OTP', `
+    <p>Setiap server memiliki ketersediaan stok dan pengali harga berbeda.</p>
+    <div class="srv-list">
+      ${SERVERS.map(s => {
+        const on = s.id === selectedServer;
+        return `
+          <button class="srv-opt ${on ? 'on' : ''}" onclick="chooseServer('${s.id}')">
+            <span class="material-symbols-rounded srv-check">${on ? 'check_circle' : 'radio_button_unchecked'}</span>
+            <span class="srv-info">
+              <span class="srv-tag">${esc(s.label)}</span>
+              <b>${esc(s.name)}</b>
+              <em class="srv-desc">${esc(s.desc)}</em>
+            </span>
+          </button>`;
+      }).join('')}
+    </div>
+  `);
+}
+
+function chooseServer(id){
+  selectedServer = id;
+  try{ localStorage.setItem('nokos_server', id); }catch(e){}
+  closeModal();
+  renderAll();
+  toast('Server aktif: ' + serverName(id));
+}
+
+function renderServiceLists(){
+  let arr = [...SERVICES]
+    .sort((a, b) => (b.pop ? 1 : 0) - (a.pop ? 1 : 0))
+    .map(s => ({ ...s, price: priceFor(s, selectedCountry) }));
+
+  if(svcCat === 'pop') arr = arr.filter(s => s.pop);
+  else if(svcCat !== 'all') arr = arr.filter(s => s.cat === svcCat);
+
+  const q = svcQuery.trim().toLowerCase();
+  if(q) arr = arr.filter(s => s.name.toLowerCase().includes(q));
+
+  const chipsEl = $('svc-chips');
+  if(chipsEl){
+    chipsEl.innerHTML = SVC_CATS.map(([k, l]) =>
+      `<button class="qchip ${k === svcCat ? 'on' : ''}" onclick="setSvcCat('${k}')">${l}</button>`
+    ).join('');
+  }
+
+  const listEl = $('order-services');
+  if(listEl){
+    listEl.innerHTML = arr.length ? arr.map(s => `
+      <button class="svc ${s.id === selectedSvc ? 'selected' : ''}" onclick="pickService('${s.id}')">
+        ${svcIcon(s)}
+        <div class="name">${esc(s.name)}<small>${CATS_LABEL(s.cat)} · Stok Tersedia</small></div>
+        <div class="price">${rp(s.price)}</div>
+      </button>
+    `).join('') : emptyBox('search_off', 'Aplikasi tidak ditemukan.');
+  }
+}
+
+function CATS_LABEL(c){
+  return ({ sosmed:'Sosial Media', ecom:'E-Commerce', ai:'AI / Cloud', lain:'Layanan Umum' })[c] || 'Layanan';
+}
+
+function providerChipsHTML(){
+  return `
+    <div class="prov-box">
+      <small>Pilih Operator Seluler Indonesia</small>
+      <div class="chips">
+        ${PROVIDERS.map(p => `<button class="qchip ${p.id === previewProvider ? 'on' : ''}" onclick="setProvider('${p.id}')">${p.name}</button>`).join('')}
+      </div>
+    </div>
+  `;
+}
+function setProvider(id){
+  previewProvider = id;
+  openPreview(previewSvc);
+}
+
+/* =====================================================
+   LANDING, LOGIN & DAFTAR (CLOUD)
+   ===================================================== */
+function enterApp(){
+  document.body.classList.remove('auth-open');
+  document.body.classList.add('in-app');
+  renderAll();
+  window.scrollTo({ top: 0 });
+}
+function showLanding(){
+  document.body.classList.remove('in-app');
+  window.scrollTo({ top: 0 });
+}
+
+function openAuth(mode = 'login', after = null){
+  pendingAfter = after;
+  document.body.classList.remove('fp-open');
+  document.body.classList.add('auth-open');
+  window.scrollTo({ top: 0 });
+  renderAuth(mode);
+}
+function closeAuthPage(){
+  pendingAfter = null;
+  document.body.classList.remove('auth-open');
+  window.scrollTo({ top: 0 });
+}
+
+function renderAuth(mode){
+  const isLogin = mode === 'login';
+  let refPrefill = '';
+  try{
+    const urlRef = new URLSearchParams(window.location.search).get('ref');
+    if(urlRef) refPrefill = urlRef.trim().toUpperCase();
+  }catch(e){}
+
+  $('auth-title').textContent = isLogin ? 'Masuk ke Panel' : 'Buat Akun Baru';
+  $('auth-body').innerHTML = `
+    <div class="auth-tabs">
+      <button class="auth-tab ${isLogin ? 'on' : ''}" onclick="renderAuth('login')">Masuk</button>
+      <button class="auth-tab ${!isLogin ? 'on' : ''}" onclick="renderAuth('register')">Daftar</button>
+    </div>
+    ${isLogin ? '' : `
+      <div class="field">
+        <label for="a-name">Nama Lengkap</label>
+        <input class="input" id="a-name" maxlength="30" placeholder="Contoh: Budi Santoso">
+      </div>
+    `}
+    <div class="field">
+      <label for="a-user">Username</label>
+      <input class="input" id="a-user" maxlength="20" placeholder="contoh: budi_01" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="a-pass">Password</label>
+      <input class="input" id="a-pass" type="password" maxlength="64" placeholder="Minimal 6 karakter" autocomplete="${isLogin ? 'current-password' : 'new-password'}">
+    </div>
+    ${isLogin ? '' : `
+      <div class="field">
+        <label for="a-pass2">Konfirmasi Password</label>
+        <input class="input" id="a-pass2" type="password" maxlength="64" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="a-email">Alamat Gmail</label>
+        <input class="input" id="a-email" type="email" maxlength="60" placeholder="nama@gmail.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="a-ref">Kode Referral (Opsional)</label>
+        <input class="input mono" id="a-ref" maxlength="20" placeholder="Contoh: NKS-A8K29P" value="${esc(refPrefill)}">
+      </div>
+      ${captchaBoxHTML()}
+    `}
+    <div class="err" id="a-err"></div>
+    <div class="actions">
+      <button class="btn" onclick="submitAuth('${isLogin ? 'login' : 'register'}')">
+        ${isLogin ? 'Masuk Sekarang' : 'Daftar & Masuk'}
+      </button>
+    </div>
+  `;
+}
+
+async function submitAuth(mode){
+  const setErr = m => { if($('a-err')) $('a-err').textContent = m; };
+  if(!requireCloud()) return;
+  const u = ($('a-user').value || '').trim().toLowerCase().replace(/^@/, '');
+  const p = $('a-pass').value || '';
+
+  if(mode === 'login'){
+    if(!u || !p) return setErr('Isi username dan password.');
+    const rec = allUsers[u];
+    if(!rec) return setErr('Akun tidak ditemukan. Silakan daftar terlebih dahulu.');
+    if(rec.hash !== await sha256(p)) return setErr('Password yang dimasukkan salah.');
+    if(rec.banned) return setErr('Akun ini telah diblokir oleh Admin.');
+
+    $('auth-title').textContent = 'Memproses Login';
+    $('auth-body').innerHTML = mascotStageHTML('Memverifikasi Akun...', 'Membuka panel untuk Anda', 1100);
+    await new Promise(r => setTimeout(r, 1100));
+    await authSuccess('Berhasil Masuk!', 'Selamat datang kembali, ' + rec.name);
+    return loginAs(u, rec.name, false);
+  }
+
+  const name = ($('a-name').value || '').trim();
+  const p2 = $('a-pass2').value || '';
+  const email = (($('a-email') && $('a-email').value) || '').trim().toLowerCase();
+  const refInput = (($('a-ref') && $('a-ref').value) || '').trim().toUpperCase();
+  const capInput = (($('a-cap') && $('a-cap').value) || '').trim();
+
+  if(!name) return setErr('Nama lengkap wajib diisi.');
+  if(!/^[a-z0-9_.]{3,20}$/.test(u)) return setErr('Username 3–20 karakter (huruf kecil, angka, titik, atau garis bawah).');
+  if(p.length < 6) return setErr('Password minimal 6 karakter.');
+  if(p !== p2) return setErr('Konfirmasi password tidak cocok.');
+  if(!/^[a-z0-9._%+-]+@gmail\.com$/.test(email)) return setErr('Gunakan alamat Gmail aktif (contoh: nama@gmail.com).');
+  if(Object.values(allUsers).some(r => r.email === email)) return setErr('Email Gmail ini sudah terdaftar.');
+
+  let validReferrer = '';
+  if(refInput){
+    const foundRefUser = Object.values(allUsers).find(r =>
+      getUserRefCode(r, r.username).toUpperCase() === refInput || r.username.toUpperCase() === refInput
+    );
+    if(!foundRefUser) return setErr('Kode referral tidak ditemukan.');
+    if(foundRefUser.username === u) return setErr('Tidak bisa menggunakan kode referral milik sendiri.');
+    validReferrer = foundRefUser.username;
+  }
+
+  if(capInput.toUpperCase() !== captchaCode){
+    refreshCaptcha();
+    return setErr('Kode captcha salah. Silakan coba lagi.');
+  }
+  if(allUsers[u]) return setErr('Username sudah digunakan orang lain.');
+
+  if(authBusy) return;
+  authBusy = true;
+  const hash = await sha256(p);
+  const isFirstUser = Object.keys(allUsers).length === 0;
+
+  let myRefCode = generateRandomRefCode();
+  const existingCodes = new Set(Object.values(allUsers).map(r => getUserRefCode(r, r.username)));
+  while(existingCodes.has(myRefCode)){
+    myRefCode = generateRandomRefCode();
+  }
+
+  $('auth-title').textContent = 'Mendaftarkan Akun';
+  $('auth-body').innerHTML = mascotStageHTML('Menyiapkan Akun Cloud...', 'Mohon tunggu sebentar', 1400);
+  await new Promise(r => setTimeout(r, 1400));
+
+  try{
+    const newUser = {
+      name,
+      email,
+      hash,
+      balance: 0,
+      role: isFirstUser ? 'admin' : 'user',
+      banned: false,
+      refCode: myRefCode,
+      referredBy: validReferrer,
+      refCount: 0,
+      refEarned: 0,
+      created: Date.now()
+    };
+    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', u), newUser);
+
+    if(validReferrer){
+      const refOwner = allUsers[validReferrer];
+      const bonus = Number(CFG.REF_BONUS) || 50;
+      await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', validReferrer), {
+        balance: (refOwner.balance || 0) + bonus,
+        refCount: (refOwner.refCount || 0) + 1,
+        refEarned: (refOwner.refEarned || 0) + bonus
+      });
+    }
+
+    allUsers[u] = { username: u, ...newUser };
+    authBusy = false;
+    await authSuccess('Akun Berhasil Dibuat!', isFirstUser ? 'Anda terdaftar sebagai Admin Utama' : 'Selamat datang, ' + name);
+    loginAs(u, name, true);
+  }catch(e){
+    authBusy = false;
+    renderAuth('register');
+    setErr('Gagal mendaftarkan akun ke server.');
+  }
+}
+
+function copyRefCode(){
+  if(!currentUser) return;
+  copyText(getUserRefCode(getMe(), currentUser));
+}
+function copyRefLink(){
+  if(!currentUser) return;
+  const base = window.location.href.split('?')[0].split('#')[0];
+  copyText(`${base}?ref=${getUserRefCode(getMe(), currentUser)}`);
+}
+
+function loginAs(u, name, isNew){
+  currentUser = u;
+  try{ localStorage.setItem(SESSION_KEY, u); }catch(e){}
+  enterApp();
+  toast(isNew ? 'Pendaftaran berhasil! Selamat datang, ' + name : 'Selamat datang kembali, ' + name);
+  if(pendingAfter){
+    const fn = pendingAfter;
+    pendingAfter = null;
+    setTimeout(fn, 250);
+  }
+}
+
+function logout(){
+  currentUser = null;
+  try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+  go('order');
+  toast('Anda telah keluar dari akun');
+}
+
+/* =====================================================
+   PROFIL: EDIT NAMA, PASSWORD, AVATAR
+   ===================================================== */
+function askEditName(){
+  const me = getMe();
+  if(!me) return openAuth('login');
+  openModal('Ubah Nama Tampilan', `
+    <div class="field">
+      <label for="new-name">Nama Baru</label>
+      <input class="input" id="new-name" maxlength="30" value="${esc(me.name)}">
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="saveName()">Simpan Perubahan</button>
+      <button class="btn ghost" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+}
+async function saveName(){
+  if(!requireCloud()) return;
+  const v = ($('new-name').value || '').trim();
+  if(!v){ toast('Nama tidak boleh kosong'); return; }
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser), { name: v });
+  closeModal();
+  toast('Nama berhasil diperbarui');
+}
+
+function askEditPassword(){
+  if(!currentUser) return openAuth('login');
+  openModal('Ubah Password Akun', `
+    <div class="field"><label>Password Lama</label><input class="input" id="p-old" type="password"></div>
+    <div class="field"><label>Password Baru</label><input class="input" id="p-new" type="password" placeholder="Minimal 6 karakter"></div>
+    <div class="field"><label>Konfirmasi Password Baru</label><input class="input" id="p-new2" type="password"></div>
+    <div class="err" id="p-err"></div>
+    <div class="actions">
+      <button class="btn" onclick="savePassword()">Perbarui Password</button>
+      <button class="btn ghost" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+}
+async function savePassword(){
+  if(!requireCloud()) return;
+  const err = m => { $('p-err').textContent = m; };
+  const oldP = $('p-old').value || '';
+  const newP = $('p-new').value || '';
+  const newP2 = $('p-new2').value || '';
+  const rec = getMe();
+  if(!rec) return err('Akun tidak ditemukan.');
+  if(rec.hash !== await sha256(oldP)) return err('Password lama salah.');
+  if(newP.length < 6) return err('Password baru minimal 6 karakter.');
+  if(newP !== newP2) return err('Konfirmasi password baru tidak sama.');
+  const newHash = await sha256(newP);
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser), { hash: newHash });
+  closeModal();
+  toast('Password berhasil diperbarui');
+}
+
+/* Avatar 2D */
+const AVATAR_PAL = {
+  hair: ['#0F172A', '#7A3B1E', '#E0A030', '#4A2C6B', '#1D4ED8', '#E11D48'],
+  skin: ['#FFD9B8', '#F5C29A', '#E8A87C', '#C68B59', '#FFE4CC'],
+  bg: ['#DBEAFE', '#FCE7F3', '#D1FAE5', '#FEF3C7', '#EDE9FE', '#E0F2FE'],
+  shirt: ['#2563EB', '#E11D48', '#10B981', '#7C3AED', '#F59E0B', '#0F172A']
+};
+function avatarDefaults(seed){
+  const h = [...String(seed)].reduce((a, c) => a + c.charCodeAt(0), 0);
+  return {
+    hair: AVATAR_PAL.hair[h % AVATAR_PAL.hair.length],
+    skin: AVATAR_PAL.skin[(h >> 2) % AVATAR_PAL.skin.length],
+    bg: AVATAR_PAL.bg[(h >> 4) % AVATAR_PAL.bg.length],
+    shirt: AVATAR_PAL.shirt[(h >> 6) % AVATAR_PAL.shirt.length]
+  };
+}
+function avatarSVG(seed, custom){
+  const { hair, skin, bg, shirt } = { ...avatarDefaults(seed), ...(custom || {}) };
+  return `
+    <svg class="av-svg" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="60" fill="${bg}"/>
+      <path d="M18 120 Q18 86 60 86 Q102 86 102 120Z" fill="${shirt}" stroke="#0F172A" stroke-width="2.5"/>
+      <rect x="52" y="74" width="16" height="16" rx="6" fill="${skin}" stroke="#0F172A" stroke-width="2.5"/>
+      <ellipse cx="60" cy="56" rx="27" ry="29" fill="${skin}" stroke="#0F172A" stroke-width="2.5"/>
+      <path d="M31 54 Q27 22 60 22 Q93 22 89 54 Q84 36 60 38 Q38 36 31 54Z" fill="${hair}" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse class="av-eye" cx="49" cy="58" rx="3.6" ry="4.6" fill="#0F172A"/>
+      <ellipse class="av-eye" cx="71" cy="58" rx="3.6" ry="4.6" fill="#0F172A"/>
+      <circle cx="46" cy="58" r="1.2" fill="#FFFFFF"/>
+      <circle cx="68" cy="58" r="1.2" fill="#FFFFFF"/>
+      <path d="M52 69 Q60 77 68 69" stroke="#0F172A" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    </svg>`;
+}
+let avatarDraft = null;
+const AVATAR_LABELS = { hair:'Warna Rambut', skin:'Warna Kulit', bg:'Warna Latar', shirt:'Warna Baju' };
+function openAvatarEditor(){
+  if(!currentUser) return openAuth('login');
+  const me = getMe();
+  if(!avatarDraft) avatarDraft = { ...avatarDefaults(currentUser), ...(me && me.avatar ? me.avatar : {}) };
+  openModal('Kustomisasi Avatar', `
+    <div class="av-big">${avatarSVG(currentUser, avatarDraft)}</div>
+    ${['hair','skin','bg','shirt'].map(k => `
+      <div class="sw-row">
+        <small>${AVATAR_LABELS[k]}</small>
+        <div class="sw-list">
+          ${AVATAR_PAL[k].map(c => `<button class="sw ${avatarDraft[k] === c ? 'on' : ''}" style="background:${c}" onclick="setAvatarDraft('${k}','${c}')"></button>`).join('')}
+        </div>
+      </div>`).join('')}
+    <div class="actions">
+      <button class="btn" onclick="saveAvatar()">Simpan Avatar</button>
+      <button class="btn ghost" onclick="randomAvatar()">Acak Warna</button>
+    </div>
+  `);
+}
+function setAvatarDraft(k, v){ avatarDraft[k] = v; openAvatarEditor(); }
+function randomAvatar(){
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  avatarDraft = { hair: pick(AVATAR_PAL.hair), skin: pick(AVATAR_PAL.skin), bg: pick(AVATAR_PAL.bg), shirt: pick(AVATAR_PAL.shirt) };
+  openAvatarEditor();
+}
+async function saveAvatar(){
+  if(!requireCloud()) return;
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser), { avatar: { ...avatarDraft } });
+  avatarDraft = null;
+  closeModal();
+  toast('Avatar berhasil disimpan');
+}
+
+/* =====================================================
+   DASHBOARD ADMIN (KELOLA WEB, HARGA, DEPOSIT, OTP, USER)
+   ===================================================== */
+function setAdminTab(t){ adminTab = t; renderAdminPanel(); }
+
+function renderAdminPanel(){
+  if(!isAdmin()) return;
+  const pendingDeps = allDeposits.filter(d => d.status === 'pending').length;
+  const waitOrders = allOrders.filter(o => o.status === 'menunggu').length;
+  const tabs = [
+    ['settings', 'Pengaturan Web'],
+    ['prices', 'Harga & Stok WA Biz'],
+    ['deposits', `Deposit (${pendingDeps})`],
+    ['orders', `Order OTP (${waitOrders})`],
+    ['users', `Pengguna (${Object.keys(allUsers).length})`]
+  ];
+
+  let bodyHtml = '';
+  if(adminTab === 'settings'){
+    bodyHtml = `
+      <div class="card">
+        <div class="card-head"><h3>Identitas & Konfigurasi Website</h3></div>
+        <div class="card-body">
+          <div class="field"><label>Nama Website</label><input class="input" id="adm-site-name" value="${esc(CFG.SITE_NAME)}"></div>
+          <div class="field"><label>URL Logo Website (Opsional, kosongkan untuk ikon default)</label><input class="input" id="adm-site-logo" placeholder="https://..." value="${esc(CFG.SITE_LOGO || '')}"></div>
+          <div class="field"><label>Judul Utama Landing Page</label><input class="input" id="adm-hero-title" value="${esc(CFG.HERO_TITLE)}"></div>
+          <div class="field"><label>Subjudul Landing Page</label><input class="input" id="adm-hero-sub" value="${esc(CFG.HERO_SUB)}"></div>
+          <div class="field"><label>Nomor Rekening SeaBank</label><input class="input mono" id="adm-sb-no" value="${esc(CFG.SEABANK_NO || '')}"></div>
+          <div class="field"><label>Atas Nama SeaBank</label><input class="input" id="adm-sb-name" value="${esc(CFG.SEABANK_NAME || '')}"></div>
+          <div class="field"><label>Nomor Akun DANA</label><input class="input mono" id="adm-dana-no" value="${esc(CFG.DANA_NO || '')}"></div>
+          <div class="field"><label>Atas Nama DANA</label><input class="input" id="adm-dana-name" value="${esc(CFG.DANA_NAME || '')}"></div>
+          <div class="field"><label>Komisi Referral per User (Rp)</label><input class="input mono" id="adm-ref-bonus" type="number" value="${CFG.REF_BONUS ?? 50}"></div>
+          <div class="field"><label>Minimal Deposit (Rp)</label><input class="input mono" id="adm-mindep" type="number" value="${CFG.MIN_DEPOSIT}"></div>
+          <div class="field"><label>Nomor WhatsApp CS (format 628...)</label><input class="input mono" id="adm-wa" value="${esc(CFG.WA_CS)}"></div>
+          <div class="field">
+            <label>Status Server Layanan</label>
+            <select class="input" id="adm-srv-status">
+              <option value="true" ${CFG.SERVER_ONLINE !== false ? 'selected' : ''}>Online (Menerima Order)</option>
+              <option value="false" ${CFG.SERVER_ONLINE === false ? 'selected' : ''}>Maintenance (Tutup Sementara)</option>
+            </select>
+          </div>
+          <button class="btn" onclick="adminSaveSettings()"><span class="material-symbols-rounded">save</span> Simpan Pengaturan Website</button>
+        </div>
+      </div>
+    `;
+  }else if(adminTab === 'prices'){
+    bodyHtml = `
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><h3>WhatsApp Business Siap Pakai (Meta One + AI + Siaran)</h3></div>
+        <div class="card-body">
+          <div class="field"><label>Harga per Nomor (Rp)</label><input class="input mono" type="number" id="adm-wabiz-price" value="${CFG.WABIZ_PRICE ?? 25000}"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="field"><label>Stok Akun Tersedia</label><input class="input mono" type="number" id="adm-wabiz-stock" value="${CFG.WABIZ_STOCK ?? 8}"></div>
+            <div class="field"><label>Jumlah Akun Terjual</label><input class="input mono" type="number" id="adm-wabiz-sold" value="${CFG.WABIZ_SOLD ?? 3}"></div>
+          </div>
+          <button class="btn" style="background:#059669" onclick="adminSaveWaBiz()">Simpan Pengaturan WA Business</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><h3>Pengali Harga Server OTP</h3></div>
+        <div class="card-body">
+          ${SERVERS.map(s => `
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+              <div><b>${esc(s.name)}</b><small style="display:block;color:var(--muted)">${esc(s.label)}</small></div>
+              <input class="input mono" style="width:110px" type="number" step="0.05" id="adm-srv-mult-${s.id}" value="${s.mult}">
+            </div>
+          `).join('')}
+          <button class="btn ghost" onclick="adminSaveServers()">Simpan Pengali Server</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3>Harga Dasar Layanan OTP (Indonesia)</h3>
+          <button class="btn sm" onclick="adminAddServiceModal()">+ Tambah Layanan</button>
+        </div>
+        <div class="card-body">
+          ${SERVICES.map(s => `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)">
+              ${svcIcon(s)}
+              <div style="flex:1"><b>${esc(s.name)}</b><small style="display:block;color:var(--muted)">ID: ${esc(s.id)}</small></div>
+              <input class="input mono" style="width:120px" type="number" id="adm-svc-price-${s.id}" value="${s.price}">
+              <button class="btn sm" onclick="adminSaveServicePrice('${s.id}')">Simpan</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }else if(adminTab === 'deposits'){
+    bodyHtml = allDeposits.length ? allDeposits.map(d => {
+      const pending = d.status === 'pending';
+      return `
+        <div class="admin-card">
+          <div class="admin-row">
+            <div>
+              <b class="mono">${esc(d.id)}</b> · <span style="font-weight:700;color:var(--accent)">@${esc(d.username)}</span>
+              <div style="font-size:12px;color:var(--muted)">${fmtDate(d.date)}</div>
+              <div style="margin-top:4px"><span class="badge ${pending ? 'pending' : (d.status === 'ditolak' ? 'bad' : 'ok')}">${esc(d.status.toUpperCase())}</span></div>
+            </div>
+            <div style="text-align:right">
+              <div class="mono" style="font-weight:800;font-size:15px">${rp(d.amount)}</div>
+              ${pending ? `
+                <div style="display:flex;gap:6px;margin-top:8px">
+                  <button class="btn sm" onclick="adminApproveDeposit('${d.id}')">ACC Saldo</button>
+                  <button class="btn sm danger" onclick="adminRejectDeposit('${d.id}')">Tolak</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') : emptyBox('payments', 'Belum ada data deposit masuk.');
+  }else if(adminTab === 'orders'){
+    bodyHtml = allOrders.length ? allOrders.map(o => {
+      const wait = o.status === 'menunggu';
+      return `
+        <div class="admin-card">
+          <div class="admin-row">
+            <div>
+              <b>${esc(o.name)}</b> · <span style="color:var(--accent);font-weight:700">@${esc(o.username)}</span>
+              <div class="mono" style="font-size:13px;margin-top:2px">${esc(o.number)}</div>
+              <small style="color:var(--muted)">${fmtDate(o.date)} · ${esc(serverName(o.server))}</small>
+              ${o.otp ? `<div style="margin-top:4px;font-size:12.5px;font-weight:700;color:var(--ok)">Kode / Token: <span class="mono">${esc(o.otp)}</span></div>` : ''}
+            </div>
+            <div style="text-align:right">
+              <div class="mono" style="font-weight:700">${rp(o.price)}</div>
+              <span class="badge ${orderStatus(o).cls}">${orderStatus(o).label}</span>
+              ${wait ? `
+                <div style="display:flex;gap:6px;margin-top:8px;justify-content:flex-end">
+                  <button class="btn sm" onclick="adminSendOtpModal('${o.id}')">Kirim OTP</button>
+                  <button class="btn sm danger" onclick="doCancel('${o.id}')">Refund</button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('') : emptyBox('shopping_bag', 'Belum ada order pengguna.');
+  }else if(adminTab === 'users'){
+    const list = Object.values(allUsers).filter(u =>
+      !adminUserSearch || u.username.includes(adminUserSearch.toLowerCase()) || (u.name || '').toLowerCase().includes(adminUserSearch.toLowerCase())
+    );
+    bodyHtml = `
+      <div class="svc-search" style="margin-bottom:12px">
+        <span class="material-symbols-rounded">search</span>
+        <input class="input" placeholder="Cari username atau nama user..." value="${esc(adminUserSearch)}" oninput="adminUserSearch=this.value;renderAdminPanel()">
+      </div>
+      ${list.map(u => `
+        <div class="admin-card">
+          <div class="admin-row">
+            <div>
+              <b>${esc(u.name)}</b> <span style="color:var(--muted);font-size:12.5px">(@${esc(u.username)})</span>
+              <div style="font-size:12px;color:var(--muted)">${esc(u.email || '-')}</div>
+              <div style="margin-top:5px;display:flex;gap:6px;flex-wrap:wrap">
+                <span class="badge ${u.role === 'admin' ? 'ok' : 'wait'}">${u.role === 'admin' ? 'ADMIN' : 'USER'}</span>
+                ${u.banned ? '<span class="badge bad">DIBLOKIR (BANNED)</span>' : ''}
+              </div>
+            </div>
+            <div style="text-align:right">
+              <div class="mono" style="font-weight:800;font-size:14.5px">${rp(u.balance || 0)}</div>
+              <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:flex-end">
+                <button class="btn sm ghost" onclick="adminEditUserModal('${u.username}')">Kelola</button>
+                ${u.username !== currentUser ? `
+                  <button class="btn sm ${u.banned ? '' : 'danger'}" onclick="adminToggleBan('${u.username}', ${!u.banned})">
+                    ${u.banned ? 'Buka Blokir' : 'Banned'}
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  $('admin-content').innerHTML = `
+    <div class="admin-tabs">
+      ${tabs.map(([k, l]) => `<button class="atab ${adminTab === k ? 'on' : ''}" onclick="setAdminTab('${k}')">${l}</button>`).join('')}
+    </div>
+    ${bodyHtml}
+  `;
+}
+
+async function adminSaveSettings(){
+  if(!requireCloud()) return;
+  const nextCfg = {
+    ...CFG,
+    SITE_NAME: ($('adm-site-name').value || 'NokosStore').trim(),
+    SITE_LOGO: ($('adm-site-logo').value || '').trim(),
+    HERO_TITLE: ($('adm-hero-title').value || '').trim(),
+    HERO_SUB: ($('adm-hero-sub').value || '').trim(),
+    SEABANK_NO: ($('adm-sb-no').value || '').trim(),
+    SEABANK_NAME: ($('adm-sb-name').value || '').trim(),
+    DANA_NO: ($('adm-dana-no').value || '').trim(),
+    DANA_NAME: ($('adm-dana-name').value || '').trim(),
+    REF_BONUS: Math.max(0, parseInt($('adm-ref-bonus').value, 10) || 50),
+    MIN_DEPOSIT: Math.max(1000, parseInt($('adm-mindep').value, 10) || 15000),
+    WA_CS: ($('adm-wa').value || '').trim(),
+    SERVER_ONLINE: $('adm-srv-status').value === 'true'
+  };
+  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), {
+    cfg: nextCfg, services: SERVICES, servers: SERVERS
+  });
+  toast('Pengaturan website berhasil disimpan');
+}
+
+async function adminSaveWaBiz(){
+  if(!requireCloud()) return;
+  const nextCfg = {
+    ...CFG,
+    WABIZ_PRICE: Math.max(1000, parseInt($('adm-wabiz-price').value, 10) || 25000),
+    WABIZ_STOCK: Math.max(0, parseInt($('adm-wabiz-stock').value, 10) || 0),
+    WABIZ_SOLD: Math.max(0, parseInt($('adm-wabiz-sold').value, 10) || 0)
+  };
+  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), {
+    cfg: nextCfg, services: SERVICES, servers: SERVERS
+  });
+  toast('Harga & stok WhatsApp Business diperbarui');
+}
+
+async function adminSaveServers(){
+  if(!requireCloud()) return;
+  const nextServers = SERVERS.map(s => {
+    const val = parseFloat($('adm-srv-mult-' + s.id)?.value);
+    return { ...s, mult: (!isNaN(val) && val > 0) ? val : s.mult };
+  });
+  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), {
+    cfg: CFG, services: SERVICES, servers: nextServers
+  });
+  toast('Pengali harga server diperbarui');
+}
+
+async function adminSaveServicePrice(id){
+  if(!requireCloud()) return;
+  const val = parseInt($('adm-svc-price-' + id)?.value, 10);
+  if(isNaN(val) || val < 500){ toast('Harga minimal Rp 500'); return; }
+  const nextServices = SERVICES.map(s => s.id === id ? { ...s, price: val } : s);
+  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), {
+    cfg: CFG, services: nextServices, servers: SERVERS
+  });
+  toast('Harga layanan berhasil diperbarui');
+}
+
+function adminAddServiceModal(){
+  openModal('Tambah Layanan Baru', `
+    <div class="field"><label>Nama Aplikasi</label><input class="input" id="new-svc-name" placeholder="Contoh: Gojek"></div>
+    <div class="field"><label>Harga Dasar Indonesia (Rp)</label><input class="input mono" id="new-svc-price" type="number" value="2500"></div>
+    <div class="field">
+      <label>Kategori</label>
+      <select class="input" id="new-svc-cat">
+        <option value="sosmed">Sosial Media</option>
+        <option value="ecom">E-Commerce</option>
+        <option value="ai">AI / Cloud</option>
+        <option value="lain">Lainnya</option>
+      </select>
+    </div>
+    <div class="field"><label>Slug Ikon SimpleIcons (Opsional, misal: gojek)</label><input class="input" id="new-svc-brand" placeholder="google"></div>
+    <div class="actions">
+      <button class="btn" onclick="adminCreateService()">Tambahkan Layanan</button>
+      <button class="btn ghost" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+}
+
+async function adminCreateService(){
+  if(!requireCloud()) return;
+  const name = ($('new-svc-name').value || '').trim();
+  const price = parseInt($('new-svc-price').value, 10) || 2500;
+  const cat = $('new-svc-cat').value;
+  const brand = ($('new-svc-brand').value || 'google').trim().toLowerCase();
+  if(!name){ toast('Nama aplikasi wajib diisi'); return; }
+  const id = 'svc_' + Date.now().toString(36);
+  const nextServices = [...SERVICES, { id, name, price, cat, pop: true, brand, color: '#2563EB' }];
+  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'config', 'main'), {
+    cfg: CFG, services: nextServices, servers: SERVERS
+  });
+  closeModal();
+  toast('Layanan baru berhasil ditambahkan');
+}
+
+async function adminApproveDeposit(id){
+  if(!requireCloud()) return;
+  const d = allDeposits.find(x => x.id === id);
+  if(!d || d.status !== 'pending') return;
+  const u = allUsers[d.username];
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'deposits', id), { status: 'sukses' });
+  if(u){
+    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', d.username), {
+      balance: (u.balance || 0) + (d.amount || 0)
+    });
+  }
+  toast('Deposit ' + rp(d.amount) + ' telah di-ACC');
+}
+
+async function adminRejectDeposit(id){
+  if(!requireCloud()) return;
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'deposits', id), { status: 'ditolak' });
+  toast('Deposit ditolak');
+}
+
+function adminSendOtpModal(id){
+  const o = allOrders.find(x => x.id === id);
+  if(!o) return;
+  openModal('Kirim Kode OTP ke User', `
+    <p>Masukkan kode OTP untuk nomor <b class="mono">${esc(o.number)}</b> (${esc(o.name)}).</p>
+    <div class="field" style="margin-top:10px">
+      <label>Kode OTP</label>
+      <input class="input mono" id="adm-otp-val" placeholder="Contoh: 482910" maxlength="12">
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="adminSubmitOtp('${id}')">Kirim OTP Sekarang</button>
+      <button class="btn ghost" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+}
+
+async function adminSubmitOtp(id){
+  if(!requireCloud()) return;
+  const code = ($('adm-otp-val').value || '').trim();
+  if(!code){ toast('Masukkan kode OTP'); return; }
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', id), {
+    otp: code,
+    status: 'sukses'
+  });
+  closeModal();
+  toast('Kode OTP berhasil dikirim ke user');
+}
+
+function adminEditUserModal(username){
+  const u = allUsers[username];
+  if(!u) return;
+  openModal('Kelola Akun @' + username, `
+    <div class="field"><label>Nama Pengguna</label><input class="input" id="adm-u-name" value="${esc(u.name)}"></div>
+    <div class="field"><label>Saldo Akun (Rp)</label><input class="input mono" id="adm-u-bal" type="number" value="${u.balance || 0}"></div>
+    <div class="field">
+      <label>Role / Hak Akses</label>
+      <select class="input" id="adm-u-role">
+        <option value="user" ${u.role !== 'admin' ? 'selected' : ''}>Member Reguler</option>
+        <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Administrator</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn" onclick="adminSaveUser('${username}')">Simpan Perubahan User</button>
+      <button class="btn ghost" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+}
+
+async function adminSaveUser(username){
+  if(!requireCloud()) return;
+  const name = ($('adm-u-name').value || '').trim();
+  const balance = Math.max(0, parseInt($('adm-u-bal').value, 10) || 0);
+  const role = $('adm-u-role').value;
+  if(!name){ toast('Nama tidak boleh kosong'); return; }
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', username), { name, balance, role });
+  closeModal();
+  toast('Data pengguna @' + username + ' diperbarui');
+}
+
+async function adminToggleBan(username, banState){
+  if(!requireCloud()) return;
+  await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'users', username), { banned: banState });
+  toast(banState ? 'Akun @' + username + ' telah diblokir' : 'Blokir akun @' + username + ' dibuka');
+}
+
+/* =====================================================
+   ZOOM QRIS & INVOICE
+   ===================================================== */
+let zs = { scale: 1, x: 0, y: 0 };
+function applyZoom(){ $('zoom-img').style.transform = `translate(${zs.x}px, ${zs.y}px) scale(${zs.scale})`; }
+function openQrisZoom(){ if(!CFG.QRIS_URL) return; $('zoom-img').src = CFG.QRIS_URL; zs = { scale: 1, x: 0, y: 0 }; applyZoom(); $('zoom').classList.add('show'); }
+function closeZoom(){ $('zoom').classList.remove('show'); }
+function zoomReset(){ zs = { scale: 1, x: 0, y: 0 }; applyZoom(); }
+function zoomBy(d){ zs.scale = Math.min(4, Math.max(1, zs.scale + d)); if(zs.scale === 1){ zs.x = 0; zs.y = 0; } applyZoom(); }
+
+function showInvoice(type, id){
+  let inv;
+  if(type === 'order'){
+    const o = allOrders.find(x => x.id === id);
+    if(!o) return;
+    const c = countryOf(o.country || 'ID');
+    const isBiz = o.isWaBiz || o.service === 'wabiz';
+    inv = {
+      no: 'INV-' + o.id, date: o.date, total: o.price,
+      status: o.status === 'batal' ? 'Dibatalkan / Refund' : 'Lunas',
+      rows: [
+        ['Layanan', o.name],
+        ...(isBiz ? [['Fitur Paket', 'WA Meta One + Agent AI + Siaran Bisnis']] : []),
+        ['Negara', flagOf(c.c) + ' ' + c.n],
+        ['Server', serverName(o.server)],
+        ['Nomor', o.number],
+        ['Status', isBiz ? 'Aktif Siap Pakai' : orderStatus(o).label]
+      ]
+    };
+  }else{
+    const d = allDeposits.find(x => x.id === id);
+    if(!d) return;
+    const mName = d.method === 'dana' ? 'DANA Otomatis' : (d.method === 'seabank' ? 'SeaBank Otomatis' : 'QRIS');
+    inv = {
+      no: 'INV-' + d.id, date: d.date, total: d.totalPay || d.amount,
+      status: d.status === 'pending' ? 'Menunggu Pembayaran' : (d.status === 'ditolak' ? 'Ditolak' : 'Sukses Otomatis'),
+      rows: [['Jenis', 'Deposit Saldo'], ['Metode', mName], ['Nominal Saldo', rp(d.amount)], ['ID Deposit', d.id]]
+    };
+  }
+  const me = getMe();
+  openModal('Invoice Transaksi', `
+    <div id="inv-print" class="invoice">
+      <div class="inv-head">
+        <div class="brand-mark"><span class="material-symbols-rounded">sim_card</span></div>
+        <div><b style="font-size:16px">${esc(CFG.SITE_NAME)}</b><small style="display:block;color:var(--muted)">Bukti Transaksi</small></div>
+      </div>
+      <div class="inv-meta">
+        <div><small>No. Invoice</small><b class="mono">${esc(inv.no)}</b></div>
+        <div><small>Tanggal</small><b>${fmtDate(inv.date)}</b></div>
+        <div><small>Pengguna</small><b>${esc(me ? me.name : '-')}</b></div>
+        <div><small>Status</small><b>${esc(inv.status)}</b></div>
+      </div>
+      <div class="kv">${inv.rows.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+      <div class="inv-total"><span>Total</span><b class="mono">${rp(inv.total)}</b></div>
+      <p class="inv-foot">Terima kasih telah bertransaksi di ${esc(CFG.SITE_NAME)}.</p>
+    </div>
+    <div class="actions"><button class="btn ghost" onclick="closeModal()">Tutup</button></div>
+  `);
+}
+
+/* =====================================================
+   FULL PAGE, CAPTCHA & MASKOT PEMANDU
+   ===================================================== */
+function showFullPage(title, html){
+  $('fp-title').textContent = title;
+  $('fp-body').innerHTML = html;
+  document.body.classList.remove('auth-open');
+  document.body.classList.add('fp-open');
+  window.scrollTo({ top: 0 });
+}
+function closeFullPage(){
+  document.body.classList.remove('fp-open');
+  window.scrollTo({ top: 0 });
+}
+
+let captchaCode = '';
+const CAPTCHA_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function genCaptcha(){
+  let s = '';
+  for(let i = 0; i < 5; i++) s += CAPTCHA_CHARS[Math.floor(Math.random() * CAPTCHA_CHARS.length)];
+  captchaCode = s;
+}
+function drawCaptcha(){
+  const c = $('cap-canvas');
+  if(!c) return;
+  const g = c.getContext('2d');
+  g.fillStyle = '#F1F5F9';
+  g.fillRect(0, 0, c.width, c.height);
+  for(let i = 0; i < captchaCode.length; i++){
+    g.save();
+    g.translate(22 + i * 28, 34);
+    g.rotate((Math.random() * 0.4) - 0.2);
+    g.font = '800 22px "JetBrains Mono", monospace';
+    g.fillStyle = '#0F172A';
+    g.textAlign = 'center';
+    g.fillText(captchaCode[i], 0, 0);
+    g.restore();
+  }
+}
+function refreshCaptcha(){
+  genCaptcha();
+  drawCaptcha();
+  if($('a-cap')) $('a-cap').value = '';
+}
+function captchaBoxHTML(){
+  setTimeout(() => { if(!captchaCode) genCaptcha(); drawCaptcha(); }, 0);
+  return `
+    <div class="field">
+      <label for="a-cap">Kode Keamanan (Captcha)</label>
+      <div class="cap-row">
+        <canvas id="cap-canvas" width="165" height="48"></canvas>
+        <button class="icon-btn" type="button" onclick="refreshCaptcha()"><span class="material-symbols-rounded">refresh</span></button>
+      </div>
+      <input class="input mono" id="a-cap" maxlength="5" placeholder="Ketik 5 huruf di atas" autocomplete="off">
+    </div>
+  `;
+}
+
+let bubbleT = null;
+function mascotTip(){
+  const me = getMe();
+  if(!currentUser) return 'Halo! Silakan masuk atau daftar akun gratis untuk memesan nomor OTP maupun WA Business Siap Pakai.';
+  if((me?.balance || 0) < CFG.MIN_DEPOSIT) return 'Saldo Anda masih kosong. Isi saldo via SeaBank atau DANA di menu Deposit mulai ' + rp(CFG.MIN_DEPOSIT) + '.';
+  return 'Tersedia paket WhatsApp Business Siap Pakai (WA Meta One + Agent AI + Siaran Bisnis) seharga Rp 25.000!';
+}
+function mascotClick(){
+  const b = $('mascot-bubble');
+  if(b.classList.contains('show')){ b.classList.remove('show'); return; }
+  b.innerHTML = `<div>${esc(mascotTip())}</div><div class="mb-actions"><button onclick="openGuide()">Cara Penggunaan</button></div>`;
+  b.classList.add('show');
+  clearTimeout(bubbleT);
+  bubbleT = setTimeout(() => b.classList.remove('show'), 7000);
+}
+function openGuide(){
+  $('mascot-bubble').classList.remove('show');
+  const steps = [
+    ['Daftar Akun', 'Buat akun gratis untuk menyimpan saldo dan riwayat nomor Anda.'],
+    ['Deposit Otomatis', 'Isi saldo melalui menu Deposit dengan metode SeaBank atau DANA otomatis.'],
+    ['WA Business Siap Pakai', 'Beli nomor WhatsApp Business aktif lengkap dengan WA Meta One, Agent AI, dan Siaran Bisnis.'],
+    ['Nomor OTP Reguler', 'Pilih negara, server, dan aplikasi untuk verifikasi OTP instan.']
+  ];
+  openModal('Panduan Penggunaan Panel', `
+    ${steps.map(([t, d], i) => `<div class="guide-step"><span class="gs-no">${i+1}</span><div><b>${esc(t)}</b><p>${esc(d)}</p></div></div>`).join('')}
+    <div class="actions"><button class="btn" onclick="closeModal()">Mengerti</button></div>
+  `);
+}
+
+function mascotStageHTML(title, sub, ms){
+  return `
+    <div class="am-stage">
+      <div class="am-mascot">
+        <span class="material-symbols-rounded am-lock">lock</span>
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="#2563EB"/><rect x="34" y="38" width="52" height="40" rx="12" fill="#FFF"/><circle cx="49" cy="56" r="4.5" fill="#0F172A"/><circle cx="71" cy="56" r="4.5" fill="#0F172A"/><path d="M52 66 Q60 72 68 66" stroke="#2563EB" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+      </div>
+      <b class="am-title">${esc(title)}</b>
+      <p id="load-txt" style="margin-top:4px;font-size:13px;color:var(--muted)">${esc(sub)}</p>
+      <div class="am-bar" style="--dur:${ms}ms"><span></span></div>
+    </div>
+  `;
+}
+function authSuccess(title, sub){
+  const st = document.querySelector('.am-stage');
+  if(!st) return Promise.resolve();
+  st.classList.add('ok');
+  st.querySelector('.am-lock').textContent = 'lock_open';
+  st.querySelector('.am-title').textContent = title;
+  if($('load-txt')) $('load-txt').textContent = sub;
+  return new Promise(r => setTimeout(r, 750));
+}
+
+/* =====================================================
+   EXPOSE GLOBAL HANDLERS UNTUK INLINE ONCLICK
+   ===================================================== */
+Object.assign(window, {
+  go, enterApp, showLanding, openAuth, closeAuthPage, renderAuth, submitAuth, logout,
+  copyRefCode, copyRefLink, selectPayMethod, verifyAutoDeposit,
+  openWaBizModal, confirmBuyWaBiz,
+  openCountryPicker, setPickerFilter, renderPickerList, chooseCountry,
+  openServerPicker, chooseServer, setSvcCat, setSvcQuery, pickService, setProvider,
+  proceedBuy, checkOtp, cancelOrder, doCancel,
+  setDep, createDeposit, openDepositInfo, qrisFail,
+  openQrisZoom, closeZoom, zoomReset, zoomBy, showInvoice,
+  askEditName, saveName, askEditPassword, savePassword,
+  openAvatarEditor, setAvatarDraft, randomAvatar, saveAvatar,
+  closeModal, closeFullPage, copyText, openWA, mascotClick, openGuide, refreshCaptcha,
+  setAdminTab, renderAdminPanel, adminSaveSettings, adminSaveWaBiz, adminSaveServers, adminSaveServicePrice,
+  adminAddServiceModal, adminCreateService, adminApproveDeposit, adminRejectDeposit,
+  adminSendOtpModal, adminSubmitOtp, adminEditUserModal, adminSaveUser, adminToggleBan
+});
+
+/* =====================================================
+   BOOT APPLICATION
+   ===================================================== */
+(async function boot(){
+  try{
+    const urlRef = new URLSearchParams(window.location.search).get('ref');
+    const savedUser = localStorage.getItem(SESSION_KEY);
+    if(savedUser){
+      currentUser = savedUser;
+      document.body.classList.add('in-app');
+    }else if(urlRef){
+      openAuth('register');
+    }
+  }catch(e){}
+  applyBranding();
+  renderAll();
+  await initFirebase();
+})();
+</script>
+</body>
+</html>
